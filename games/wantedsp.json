@@ -1,0 +1,81 @@
+{
+	"profile": "hldm",
+	"name": "Wanted",
+	"deathmatchOnly": true,
+	"itemSlots": 6,
+	"absoluteTimers": true,
+	"melee": [1, 9],
+	"preferred": ["item_healthkit", "weapon_winchester", "weapon_buffalo", "weapon_gattlinggun"],
+	"weapons": {
+		"weapon_pick": {
+			"id": 1,
+			"clipSize": -1,
+			"value": 0.1,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 32 }
+		},
+		"weapon_knife": {
+			"id": 9,
+			"clipSize": -1,
+			"value": 0.1,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 32 }
+		},
+		"weapon_pistol": {
+			"id": 3,
+			"clipSize": 6,
+			"value": 0.15,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_pistol" }
+		},
+		"weapon_colts": {
+			"id": 16,
+			"clipSize": 12,
+			"value": 0.2,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_colts" }
+		},
+		"weapon_shotgun": {
+			"id": 7,
+			"clipSize": 2,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "range": 1024, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_buckshot" }
+		},
+		"weapon_winchester": {
+			"id": 17,
+			"clipSize": 11,
+			"value": 0.3,
+			"rangeClass": "long",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_winchesterclip" }
+		},
+		"weapon_buffalo": {
+			"id": 18,
+			"clipSize": 1,
+			"value": 0.3,
+			"rangeClass": "long",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_buffalo" }
+		},
+		"weapon_gattlinggun": {
+			"id": 4,
+			"clipSize": 100,
+			"value": 0.35,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "quirks": ["sticky", "nounderwater"] },
+			"ammoEntity": { "clip": "ammo_gattlinggun" }
+		},
+		"weapon_bow": {
+			"id": 6,
+			"clipSize": 1,
+			"value": 0.15,
+			"rangeClass": "long",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1 },
+			"ammoEntity": { "clip": "ammo_bow" }
+		}
+	}
+}

@@ -192,12 +192,12 @@ namespace
 	edict_t *RealOwner(const edict_t *ent)
 	{
 		void *priv = CBotPrivateData(ent);
-		if (!priv || g_offsets.ent_realOwner < 0)
+		if (!priv || g_offsets->ent_realOwner < 0)
 			return nullptr;
-		edict_t *owner = GameData::Peek<edict_t *>(priv, g_offsets.ent_realOwner);
+		edict_t *owner = GameData::Peek<edict_t *>(priv, g_offsets->ent_realOwner);
 		if (!owner || owner->free)
 			return nullptr;
-		return owner->serialnumber == GameData::Peek<int>(priv, g_offsets.ent_realOwner + 4) ? owner : nullptr;
+		return owner->serialnumber == GameData::Peek<int>(priv, g_offsets->ent_realOwner + 4) ? owner : nullptr;
 	}
 
 	float FieldFloat(const edict_t *ent, int offset)
@@ -227,9 +227,9 @@ namespace
 
 	bool IsDisguised(const edict_t *ent)
 	{
-		if (FieldInt(ent, g_offsets.ent_isUndercover) != 1)
+		if (FieldInt(ent, g_offsets->ent_isUndercover) != 1)
 			return false;
-		int team = FieldInt(ent, g_offsets.ent_undercoverTeam);
+		int team = FieldInt(ent, g_offsets->ent_undercoverTeam);
 		return team != 0 && team != ent->v.team && !CarryingGoal(ent);
 	}
 
@@ -242,8 +242,8 @@ namespace
 
 	bool DetpackReady(const edict_t *ent)
 	{
-		return ent->v.playerclass == kClassDemoman && FieldInt(ent, g_offsets.ent_ammoDetpack) >= 1 &&
-			FieldInt(ent, g_offsets.ent_isDetpacking) == 0;
+		return ent->v.playerclass == kClassDemoman && FieldInt(ent, g_offsets->ent_ammoDetpack) >= 1 &&
+			FieldInt(ent, g_offsets->ent_isDetpacking) == 0;
 	}
 
 	bool IsPackClass(const char *classname)
@@ -253,7 +253,7 @@ namespace
 
 	bool IsPack(const edict_t *ent)
 	{
-		const GameOffsets &o = g_offsets;
+		const GameOffsets &o = *g_offsets;
 		int activation = FieldInt(ent, o.ent_goalActivation);
 		if ((activation & kGoalActivateTouch) == 0 || (activation & kGoalActivateInverted) != 0)
 			return false;
@@ -315,13 +315,13 @@ namespace
 
 	bool PackAdmits(const edict_t *player, const edict_t *pack)
 	{
-		int state = FieldInt(pack, g_offsets.ent_goalState);
+		int state = FieldInt(pack, g_offsets->ent_goalState);
 		if (state == kGoalStateActive || state == kGoalStateRemoved || state == kGoalStateDelayed)
 			return false;
 		if ((pack->v.effects & EF_NODRAW) != 0 || pack->v.solid == SOLID_NOT)
 			return false;
-		int team = FieldInt(pack, g_offsets.ent_teamNo);
-		if (team != 0 && team != FieldInt(player, g_offsets.ent_teamNo))
+		int team = FieldInt(pack, g_offsets->ent_teamNo);
+		if (team != 0 && team != FieldInt(player, g_offsets->ent_teamNo))
 			return false;
 		int playerClass = Foreign(player) ? kForeignClass : player->v.playerclass;
 		return pack->v.playerclass == 0 || pack->v.playerclass == playerClass;
@@ -329,7 +329,7 @@ namespace
 
 	float PackGain(const edict_t *player, const edict_t *pack, float ammoNeed)
 	{
-		const GameOffsets &o = g_offsets;
+		const GameOffsets &o = *g_offsets;
 		float maxHealth = player->v.max_health > 0.f ? player->v.max_health : 100.f;
 		float hurt = std::clamp(1.f - player->v.health / maxHealth, 0.f, 1.f);
 		float health = Gain(pack->v.health, player->v.health, maxHealth) * (1.f + hurt);
@@ -395,7 +395,7 @@ namespace
 	{
 		if (box->v.enemy == player)
 			return false;
-		const GameOffsets &o = g_offsets;
+		const GameOffsets &o = *g_offsets;
 		return NeedsAmmo(player, box, o.ent_ammoShells, o.ent_maxammoShells) ||
 			NeedsAmmo(player, box, o.ent_ammoNails, o.ent_maxammoNails) ||
 			NeedsAmmo(player, box, o.ent_ammoCells, o.ent_maxammoCells) ||
@@ -672,7 +672,7 @@ namespace
 			st.stillSince = now;
 
 		bool refused = still && now - st.stillSince > kPadStillGrace &&
-			FieldInt(entrance, g_offsets.tele_iState) != kTeleSending;
+			FieldInt(entrance, g_offsets->tele_iState) != kTeleSending;
 		if (refused || now - st.start > kPadTimeout)
 		{
 			BOT_VLOG("CrossBot: %s gives up on pad conn %d: %s\n", bot.name, st.param,
@@ -835,12 +835,12 @@ namespace
 	{
 		State &st = bot.ability;
 		edict_t *self = bot.pEdict;
-		int cells = FieldInt(self, g_offsets.ent_ammoCells);
+		int cells = FieldInt(self, g_offsets->ent_ammoCells);
 		edict_t *pick = nullptr;
 
 		bool teams = Teams::Active(self);
 		auto consider = [&](edict_t *ent) {
-			if (pick || FieldInt(ent, g_offsets.ent_teamNo) != self->v.team || !NeedsWork(ent, cells))
+			if (pick || FieldInt(ent, g_offsets->ent_teamNo) != self->v.team || !NeedsWork(ent, cells))
 				return;
 			if (!teams && RealOwner(ent) != self)
 				return;
@@ -874,7 +874,7 @@ namespace
 
 		if (!t)
 			return End(st, "building gone");
-		if (!NeedsWork(t, FieldInt(self, g_offsets.ent_ammoCells)))
+		if (!NeedsWork(t, FieldInt(self, g_offsets->ent_ammoCells)))
 		{
 			++st.repairs;
 			return End(st, "building done");
@@ -905,14 +905,14 @@ namespace
 	{
 		State &st = bot.ability;
 		edict_t *self = bot.pEdict;
-		if (FieldInt(self, g_offsets.ent_isBuilding) != 0 || (self->v.flags & FL_ONGROUND) == 0)
+		if (FieldInt(self, g_offsets->ent_isBuilding) != 0 || (self->v.flags & FL_ONGROUND) == 0)
 			return false;
 
-		int cells = FieldInt(self, g_offsets.ent_ammoCells);
-		bool sentry = FieldInt(self, g_offsets.ent_hasSentry) != 0;
-		bool dispenser = FieldInt(self, g_offsets.ent_hasDispenser) != 0;
-		bool entrance = FieldInt(self, g_offsets.ent_hasEntryTele) != 0;
-		bool exit = FieldInt(self, g_offsets.ent_hasExitTele) != 0;
+		int cells = FieldInt(self, g_offsets->ent_ammoCells);
+		bool sentry = FieldInt(self, g_offsets->ent_hasSentry) != 0;
+		bool dispenser = FieldInt(self, g_offsets->ent_hasDispenser) != 0;
+		bool entrance = FieldInt(self, g_offsets->ent_hasEntryTele) != 0;
+		bool exit = FieldInt(self, g_offsets->ent_hasExitTele) != 0;
 
 		int kind = 0;
 		float yaw = self->v.v_angle.y;
@@ -980,7 +980,7 @@ namespace
 		State &st = bot.ability;
 		edict_t *self = bot.pEdict;
 		float now = gpGlobals->time;
-		bool building = FieldInt(self, g_offsets.ent_isBuilding) != 0;
+		bool building = FieldInt(self, g_offsets->ent_isBuilding) != 0;
 
 		if (st.phase == 0 && Engaged(bot))
 			return End(st, "enemy");
@@ -1031,7 +1031,7 @@ namespace
 		}
 		else
 		{
-			if (st.turns <= 0 || FieldInt(self, g_offsets.ent_hasSentry) == 0)
+			if (st.turns <= 0 || FieldInt(self, g_offsets->ent_hasSentry) == 0)
 				return End(st, "built");
 			if (now >= st.phaseTime)
 			{
@@ -1108,7 +1108,7 @@ namespace
 		edict_t *self = bot.pEdict;
 		float now = gpGlobals->time;
 
-		if (Teams::Active(self) && FieldInt(self, g_offsets.ent_isUndercover) == 0 && now >= st.nextDisguise &&
+		if (Teams::Active(self) && FieldInt(self, g_offsets->ent_isUndercover) == 0 && now >= st.nextDisguise &&
 			st.task != BotAbility::TASK_STAB && !Engaged(bot) && !CarryingGoal(self))
 		{
 			char cmd[32];
@@ -1458,16 +1458,16 @@ namespace
 		edict_t *self = bot.pEdict;
 		if (self->v.playerclass != kClassEngineer)
 			return Refuse(st, "not an engineer");
-		if (FieldInt(self, g_offsets.ent_isBuilding) != 0)
+		if (FieldInt(self, g_offsets->ent_isBuilding) != 0)
 			return Refuse(st, "already building");
 
-		int field = kind == kBuildSentry ? g_offsets.ent_hasSentry
-			: kind == kBuildDispenser ? g_offsets.ent_hasDispenser
-			: kind == kBuildEntrance ? g_offsets.ent_hasEntryTele : g_offsets.ent_hasExitTele;
+		int field = kind == kBuildSentry ? g_offsets->ent_hasSentry
+			: kind == kBuildDispenser ? g_offsets->ent_hasDispenser
+			: kind == kBuildEntrance ? g_offsets->ent_hasEntryTele : g_offsets->ent_hasExitTele;
 		if (FieldInt(self, field) != 0)
 			return Refuse(st, "already has one");
 		int need = kind == kBuildSentry ? kCellsSentry : kind == kBuildDispenser ? kCellsDispenser : kCellsTeleporter;
-		int cells = FieldInt(self, g_offsets.ent_ammoCells);
+		int cells = FieldInt(self, g_offsets->ent_ammoCells);
 		if (cells < need)
 			return Refuse(st, "not enough metal");
 
@@ -1570,7 +1570,7 @@ namespace
 		State &st = bot.ability;
 		edict_t *self = bot.pEdict;
 		float now = gpGlobals->time;
-		bool detpacking = FieldInt(self, g_offsets.ent_isDetpacking) != 0;
+		bool detpacking = FieldInt(self, g_offsets->ent_isDetpacking) != 0;
 
 		if (st.phase == 0)
 		{
@@ -1797,7 +1797,7 @@ bool Disguised(edict_t *ent)
 bool HoldFire(const CBot &bot)
 {
 	const edict_t *self = bot.pEdict;
-	return self->v.playerclass == kClassSpy && FieldInt(self, g_offsets.ent_isUndercover) == 1 &&
+	return self->v.playerclass == kClassSpy && FieldInt(self, g_offsets->ent_isUndercover) == 1 &&
 		TimeLeft(bot.ability.hurtTime + kHurtHold, gpGlobals->time, kHurtHold) <= 0.f;
 }
 
@@ -1812,7 +1812,7 @@ int ClassifyItem(edict_t *ent)
 		return IsPack(ent) ? ITEM_PICKUP : ITEM_NONE;
 	if (strcmp(classname, "tf_ammobox") == 0)
 		return ((ent->v.flags & FL_ONGROUND) != 0 &&
-			gpGlobals->time >= FieldFloat(ent, g_offsets.box_flTouchableAt)) ? ITEM_PICKUP : ITEM_NONE;
+			gpGlobals->time >= FieldFloat(ent, g_offsets->box_flTouchableAt)) ? ITEM_PICKUP : ITEM_NONE;
 	return -1;
 }
 
@@ -1820,7 +1820,7 @@ bool ItemUsable(edict_t *player, edict_t *item)
 {
 	const char *classname = CBotClassOf(item);
 	if (strcmp(classname, "building_dispenser") == 0)
-		return FieldInt(item, g_offsets.ent_teamNo) == FieldInt(player, g_offsets.ent_teamNo);
+		return FieldInt(item, g_offsets->ent_teamNo) == FieldInt(player, g_offsets->ent_teamNo);
 	if (IsPackClass(classname))
 		return PackAdmits(player, item) && PackGain(player, item, 1.f) > 0.f;
 	if (strcmp(classname, "tf_ammobox") == 0)
@@ -1837,12 +1837,12 @@ float ItemWorth(edict_t *player, edict_t *item, float ammoNeed)
 
 float PackWait(edict_t *item)
 {
-	return IsPackClass(CBotClassOf(item)) ? FieldFloat(item, g_offsets.ent_wait) : 0.f;
+	return IsPackClass(CBotClassOf(item)) ? FieldFloat(item, g_offsets->ent_wait) : 0.f;
 }
 
 float StationValue(edict_t *player)
 {
-	const GameOffsets &o = g_offsets;
+	const GameOffsets &o = *g_offsets;
 	const int pairs[4][2] = {
 		{ o.ent_ammoShells, o.ent_maxammoShells },
 		{ o.ent_ammoNails, o.ent_maxammoNails },
@@ -1872,7 +1872,7 @@ float StationValue(edict_t *player)
 
 bool Fortifies(edict_t *ent)
 {
-	return ent->v.playerclass == kClassEngineer && FieldInt(ent, g_offsets.ent_hasSentry) == 0;
+	return ent->v.playerclass == kClassEngineer && FieldInt(ent, g_offsets->ent_hasSentry) == 0;
 }
 
 bool CanDetpack(edict_t *ent)
@@ -1910,7 +1910,7 @@ void RefreshTeleporters()
 	g_lastRefresh = now;
 
 	const Nav::NavMesh *mesh = Nav::Get();
-	if (!mesh || g_offsets.tele_iType < 0 || g_offsets.tele_iState < 0)
+	if (!mesh || g_offsets->tele_iType < 0 || g_offsets->tele_iState < 0)
 		return;
 
 	struct Pad
@@ -1924,7 +1924,7 @@ void RefreshTeleporters()
 	ForEachClass("building_teleporter", [&](edict_t *ent) {
 		edict_t *owner = RealOwner(ent);
 		if (owner)
-			pads.push_back({ ent, owner, FieldInt(ent, g_offsets.tele_iType), FieldInt(ent, g_offsets.tele_iState) });
+			pads.push_back({ ent, owner, FieldInt(ent, g_offsets->tele_iType), FieldInt(ent, g_offsets->tele_iState) });
 	});
 
 	std::vector<Link> kept;

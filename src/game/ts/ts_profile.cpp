@@ -27,7 +27,7 @@ namespace
 
 	bool HasTSOffsets()
 	{
-		return g_offsets.tsgun_iWeapon >= 0 && g_offsets.tsgun_rgAmmo >= 0 && g_offsets.tsgun_rgStatus >= 0;
+		return g_offsets->tsgun_iWeapon >= 0 && g_offsets->tsgun_rgAmmo >= 0 && g_offsets->tsgun_rgStatus >= 0;
 	}
 }
 
@@ -100,21 +100,21 @@ bool CTSProfile::ReadInventory(edict_t *player, BotInventory &out) const
 	if (!priv)
 		return true;
 
-	out.nextAttack = GameData::Peek<float>(priv, g_offsets.mon_flNextAttack);
+	out.nextAttack = GameData::Peek<float>(priv, g_offsets->mon_flNextAttack);
 
-	void *gun = GameData::Peek<void *>(priv, g_offsets.plr_pActiveItem);
-	if (!gun || GameData::Peek<int>(gun, g_offsets.item_iId) != kTSGunId)
+	void *gun = GameData::Peek<void *>(priv, g_offsets->plr_pActiveItem);
+	if (!gun || GameData::Peek<int>(gun, g_offsets->item_iId) != kTSGunId)
 		return true;
 
 	for (int i = 0; i < kTSAmmoTypes; ++i)
-		out.ammo[i] = GameData::Peek<int>(gun, g_offsets.tsgun_rgAmmo + i * 4);
+		out.ammo[i] = GameData::Peek<int>(gun, g_offsets->tsgun_rgAmmo + i * 4);
 
-	int current = GameData::Peek<int>(gun, g_offsets.tsgun_iWeapon);
+	int current = GameData::Peek<int>(gun, g_offsets->tsgun_iWeapon);
 
 	for (int id = 1; id < kTSWeaponSlots && out.count < kMaxBotWeapons; ++id)
 	{
 		bool kungFu = id == kTSKungFu;
-		int status = g_offsets.tsgun_rgStatus + id * kTSStatusSize;
+		int status = g_offsets->tsgun_rgStatus + id * kTSStatusSize;
 		if (!kungFu && GameData::Peek<unsigned char>(gun, status + kTSStatusOwned) == 0)
 			continue;
 
@@ -126,9 +126,9 @@ bool CTSProfile::ReadInventory(edict_t *player, BotInventory &out) const
 
 		if (id == current || (kungFu && current == 0))
 		{
-			w.nextPrimaryAttack = GameData::Peek<float>(gun, g_offsets.wpn_flNextPrimaryAttack);
-			w.nextSecondaryAttack = GameData::Peek<float>(gun, g_offsets.wpn_flNextSecondaryAttack);
-			w.reloading = GameData::Peek<int>(gun, g_offsets.wpn_fInReload) != 0;
+			w.nextPrimaryAttack = GameData::Peek<float>(gun, g_offsets->wpn_flNextPrimaryAttack);
+			w.nextSecondaryAttack = GameData::Peek<float>(gun, g_offsets->wpn_flNextSecondaryAttack);
+			w.reloading = GameData::Peek<int>(gun, g_offsets->wpn_fInReload) != 0;
 			out.activeIndex = out.count;
 		}
 

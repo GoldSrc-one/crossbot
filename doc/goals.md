@@ -830,6 +830,10 @@ other bot:
 | a site my team defends | `defend` | 0 |
 | nothing at all | `roam` to a spawn | 0 |
 
+- **Only a payload the bot can take is loose to it.** `Objectives::Takes` refuses the C4 to a bot whose
+  game does not own the map (`Payload::ownerOnly`) and every non-shared payload under `crossbot_carry 0`.
+  A refused payload gives no `fetch` and does not hide the site's `support`, so the bot walks to the bomb
+  site rather than onto the bomb, where it blocked the human who could pick it up.
 - **No escort or hunt.** A friendly carrier is the runner a `support` bot plans around
   (`bot_tactics.cpp`), not a target. An enemy carrier is unknown to anyone who has not sensed it.
 - **Defend only when there is nothing to take.** Any rank-1 `support` intent removes every rank-0 and

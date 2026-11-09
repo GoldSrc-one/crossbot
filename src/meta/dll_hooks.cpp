@@ -11,6 +11,7 @@
 #include "../brain/brain.h"
 #include "../brain/brain_feed.h"
 #include "../console/commands.h"
+#include "../game/cvars.h"
 #include "../game/gamedata.h"
 
 cvar_t g_tracePathCvar = {
@@ -93,6 +94,12 @@ cvar_t g_strategicDebugCvar = {
 
 cvar_t g_objectivesCvar = {
 	"crossbot_objectives",
+	"1",
+	FCVAR_SERVER
+};
+
+cvar_t g_carryCvar = {
+	"crossbot_carry",
 	"1",
 	FCVAR_SERVER
 };
@@ -394,6 +401,7 @@ void GameDLLInit()
 	g_engfuncs.pfnCvar_RegisterVariable(&g_strategicCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_strategicDebugCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_objectivesCvar);
+	g_engfuncs.pfnCvar_RegisterVariable(&g_carryCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_tacticsCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_tacticsDebugCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_snipeCvar);
@@ -449,6 +457,7 @@ void GameDLLInit()
 
 void ServerActivate(edict_t *pEdictList, int edictCount, int clientMax)
 {
+	CBotCvarReset(); // misses retry once per map, after GameDLLInit and plugins registered theirs
 	BotHitch::Reset();
 	BotManager::ServerActivate(pEdictList, edictCount, clientMax);
 	Brain::OnMapStart();

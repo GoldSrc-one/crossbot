@@ -160,7 +160,7 @@ namespace
 		if (!obj)
 			return nullptr;
 
-		entvars_t *pev = GameData::Peek<entvars_t *>(obj, g_offsets.pev);
+		entvars_t *pev = GameData::Peek<entvars_t *>(obj, g_offsets->pev);
 		if (!pev || !pev->pContainingEntity || pev->pContainingEntity->free)
 			return nullptr;
 
@@ -204,13 +204,13 @@ namespace
 				return false;
 
 			int total = 0;
-			if (!PeekInt(ent, g_offsets.ms_iTotal, total))
+			if (!PeekInt(ent, g_offsets->ms_iTotal, total))
 				return false;
 
 			void *base = Priv(ent);
 			for (int t = 0; t < total && t < 32; ++t)
 			{
-				if (GameData::Peek<int>(base, g_offsets.ms_rgTriggered + t * 4) == 0)
+				if (GameData::Peek<int>(base, g_offsets->ms_rgTriggered + t * 4) == 0)
 					return false;
 			}
 			return true;
@@ -226,13 +226,13 @@ namespace
 		if (strcmp(cls, "multi_manager") == 0)
 		{
 			int count = 0;
-			if (!PeekInt(ent, g_offsets.mm_cTargets, count))
+			if (!PeekInt(ent, g_offsets->mm_cTargets, count))
 				return;
 
 			void *base = Priv(ent);
 			for (int i = 0; i < count && i < 16; ++i)
 			{
-				int idx = GameData::Peek<int>(base, g_offsets.mm_iTargetName + i * 4);
+				int idx = GameData::Peek<int>(base, g_offsets->mm_iTargetName + i * 4);
 				const char *name = gpGlobals->pStringBase
 					? gpGlobals->pStringBase + static_cast<unsigned int>(idx) : nullptr;
 				if (name && name[0])
@@ -304,7 +304,7 @@ namespace
 
 	edict_t *TankOfControls(edict_t *controls)
 	{
-		if (edict_t *cached = PeekEdict(controls, g_offsets.tankctl_pTank))
+		if (edict_t *cached = PeekEdict(controls, g_offsets->tankctl_pTank))
 			return cached;
 
 		const char *target = TargetOf(controls);
@@ -596,7 +596,7 @@ namespace
 			return ent->v.solid != SOLID_NOT && ent->v.nextthink <= gpGlobals->time;
 
 		int state = 0;
-		if (!PeekInt(ent, g_offsets.tog_toggleState, state))
+		if (!PeekInt(ent, g_offsets->tog_toggleState, state))
 			return false;
 
 		if (state == kTsGoingUp || state == kTsGoingDown)
@@ -608,7 +608,7 @@ namespace
 			return false;
 
 		int stay = 1;
-		if (!PeekInt(ent, g_offsets.btn_fStayPushed, stay))
+		if (!PeekInt(ent, g_offsets->btn_fStayPushed, stay))
 			return false;
 
 		return stay == 0 && (static_cast<int>(ent->v.spawnflags) & kSfButtonToggle) != 0;
@@ -621,12 +621,12 @@ namespace
 		if ((static_cast<int>(tank->v.spawnflags) & kSfTankCanControl) == 0)
 			return false;
 
-		edict_t *controller = PeekEdict(tank, g_offsets.tank_pController);
+		edict_t *controller = PeekEdict(tank, g_offsets->tank_pController);
 		if (controller && controller != forBot)
 			return false;
 
 		int master = 0;
-		if (PeekInt(tank, g_offsets.tank_iszMaster, master) && master != 0 && gpGlobals->pStringBase)
+		if (PeekInt(tank, g_offsets->tank_iszMaster, master) && master != 0 && gpGlobals->pStringBase)
 		{
 			const char *name = gpGlobals->pStringBase + static_cast<unsigned int>(master);
 			if (!MasterSatisfied(name))
@@ -639,14 +639,14 @@ namespace
 	edict_t *MountedTank(edict_t *pEdict)
 	{
 		void *base = Priv(pEdict);
-		if (!base || g_offsets.plr_pTank < 0)
+		if (!base || g_offsets->plr_pTank < 0)
 			return nullptr;
 
-		edict_t *ent = GameData::Peek<edict_t *>(base, g_offsets.plr_pTank);
+		edict_t *ent = GameData::Peek<edict_t *>(base, g_offsets->plr_pTank);
 		if (!ent || ent->free)
 			return nullptr;
 
-		int serial = GameData::Peek<int>(base, g_offsets.plr_pTank + 4);
+		int serial = GameData::Peek<int>(base, g_offsets->plr_pTank + 4);
 		return ent->serialnumber == serial ? ent : nullptr;
 	}
 
@@ -655,7 +655,7 @@ namespace
 		if (!tank || tank->free)
 			return false;
 		return MountedTank(pEdict) == tank ||
-			PeekEdict(tank, g_offsets.tank_pController) == pEdict;
+			PeekEdict(tank, g_offsets->tank_pController) == pEdict;
 	}
 
 	const BotFun::Memo *MemoFor(const CBot &bot, edict_t *ent)
@@ -888,10 +888,10 @@ namespace
 	TankCone ReadCone(edict_t *tank)
 	{
 		TankCone cone;
-		cone.valid = PeekFloat(tank, g_offsets.tank_yawCenter, cone.yawCenter) &&
-			PeekFloat(tank, g_offsets.tank_yawRange, cone.yawRange) &&
-			PeekFloat(tank, g_offsets.tank_pitchCenter, cone.pitchCenter) &&
-			PeekFloat(tank, g_offsets.tank_pitchRange, cone.pitchRange);
+		cone.valid = PeekFloat(tank, g_offsets->tank_yawCenter, cone.yawCenter) &&
+			PeekFloat(tank, g_offsets->tank_yawRange, cone.yawRange) &&
+			PeekFloat(tank, g_offsets->tank_pitchCenter, cone.pitchCenter) &&
+			PeekFloat(tank, g_offsets->tank_pitchRange, cone.pitchRange);
 		return cone;
 	}
 
@@ -1706,7 +1706,7 @@ bool RunArrival(CBot &bot)
 		st.startTime = gpGlobals->time;
 		st.holdUntil = 0.f;
 		st.startToggle = -1;
-		PeekInt(ent, g_offsets.tog_toggleState, st.startToggle);
+		PeekInt(ent, g_offsets->tog_toggleState, st.startToggle);
 
 		BOT_VLOG("CrossBot: %s reached the %s %s at (%.1f,%.1f,%.1f), going to %s it\n", bot.name,
 			KindName(st.kind), CBotClassOf(ent), bot.goalPoint.x, bot.goalPoint.y, bot.goalPoint.z,
@@ -1721,7 +1721,7 @@ bool RunArrival(CBot &bot)
 			return true;
 
 		int state = -1;
-		PeekInt(ent, g_offsets.tog_toggleState, state);
+		PeekInt(ent, g_offsets->tog_toggleState, state);
 		if (state != st.startToggle || ent->v.health <= 0.f)
 		{
 			FinishSwitch(bot, ent, kFunSwitchCooldown, "shot open");
@@ -1813,11 +1813,11 @@ bool RunArrival(CBot &bot)
 	else if (st.pressed)
 	{
 		int state = -1;
-		PeekInt(ent, g_offsets.tog_toggleState, state);
+		PeekInt(ent, g_offsets->tog_toggleState, state);
 		if (state != st.startToggle)
 		{
 			float wait = 0.f;
-			PeekFloat(ent, g_offsets.tog_flWait, wait);
+			PeekFloat(ent, g_offsets->tog_flWait, wait);
 			FinishSwitch(bot, ent, std::max(wait, kFunSwitchCooldown), "pressed");
 			return false;
 		}

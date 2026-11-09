@@ -289,6 +289,13 @@ shooting, live clip and ammo. See `doc/combat.md`, `bot_fire.cpp`.
   it hit, then `BotSight::Clarity` for the same segment, `covered` when a see-through or see-blocking
   model took part. Flip `crossbot_coverage` around it for an A/B (`doc/perception.md`, "What the bot sees
   through").
+- `crossbot_cmd <bot> <client command...>` — run a client command as the bot through `FakeCmd`, exactly
+  what a profile's join code sends. How a new mod's join sequence is found before it is coded
+  (PvK's `jointeam`/`classchange`/`menuselect`, Firearms' `loadpreconfig`). Bot names include the
+  `[BOT] ` prefix, so quote them over rcon.
+- `crossbot_peek <player> <offset>...` — print the ints at byte offsets of the player's private data in
+  its own game (`0x` accepted). Pairs with `crossbot_cmd` to watch a menu state field move before it
+  has a gamedata name.
 
 ## Cvars
 
@@ -353,6 +360,10 @@ Each one turns a whole feature off, so a run can tell "this feature is wrong" fr
   objective offsets loaded, bots take strategic goals from `objectives.cpp` and ignore the `bot_goal`
   entities the AMXX plugin publishes; 0 restores the plugin's goals. A map with no reader or missing
   offsets behaves the same either way.
+- `crossbot_carry` — whether bots take loose carry payloads (the dropped C4, flags, TFC goal items).
+  Default 1; 0 gives no `fetch` for them and vetoes the bomb in the gather scan, so a bot stays off a
+  payload it may not take. Hostages are unaffected. `crossbot_menu.amxx`'s "Prevent bots picking up bombs
+  and flags" vote sets it and blocks those touches while it is 0.
 - `crossbot_tactics` — camp-spot tactics for `support` and `defend` goals. Default 1; 0 keeps the intents
   but never picks a spot (`doc/goals.md`, `bot_tactics.cpp`).
 - `crossbot_snipe` — sniper posts: a bot with a long-range weapon that is not its team's closest to the

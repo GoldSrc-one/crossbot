@@ -82,7 +82,7 @@ namespace
 
 	void *Bucket(void *player, int slot)
 	{
-		return GameData::Peek<void *>(player, g_offsets.plr_rgpPlayerItems + slot * static_cast<int>(sizeof(void *)));
+		return GameData::Peek<void *>(player, g_offsets->plr_rgpPlayerItems + slot * static_cast<int>(sizeof(void *)));
 	}
 
 	bool Own(const edict_t *ent)
@@ -92,14 +92,14 @@ namespace
 
 	int BoxWeapon(void *box)
 	{
-		if (g_offsets.box_rgpPlayerItems < 0)
+		if (g_offsets->box_rgpPlayerItems < 0)
 			return 0;
 
 		for (int i = 0; i < kCSItemSlots; ++i)
 		{
-			void *item = GameData::Peek<void *>(box, g_offsets.box_rgpPlayerItems + i * static_cast<int>(sizeof(void *)));
+			void *item = GameData::Peek<void *>(box, g_offsets->box_rgpPlayerItems + i * static_cast<int>(sizeof(void *)));
 			if (item)
-				return GameData::Peek<int>(item, g_offsets.item_iId);
+				return GameData::Peek<int>(item, g_offsets->item_iId);
 		}
 		return 0;
 	}
@@ -110,27 +110,27 @@ namespace
 		if (vip)
 			return slot == CS_SLOT_PISTOL && !Bucket(owner, slot);
 
-		bool shield = Flag(owner, g_offsets.plr_bOwnsShield);
+		bool shield = Flag(owner, g_offsets->plr_bOwnsShield);
 		if (id == CS_SHIELD)
 		{
 			void *pistol = Bucket(owner, CS_SLOT_PISTOL);
 			return !shield && !Bucket(owner, CS_SLOT_PRIMARY) &&
-				!(pistol && GameData::Peek<int>(pistol, g_offsets.item_iId) == CS_ELITE);
+				!(pistol && GameData::Peek<int>(pistol, g_offsets->item_iId) == CS_ELITE);
 		}
 		if (slot == CS_SLOT_PRIMARY)
 			return !shield && !Bucket(owner, slot);
 		if (slot != CS_SLOT_GRENADE)
 			return !Bucket(owner, slot);
 
-		for (void *item = Bucket(owner, slot); item; item = GameData::Peek<void *>(item, g_offsets.item_pNext))
+		for (void *item = Bucket(owner, slot); item; item = GameData::Peek<void *>(item, g_offsets->item_pNext))
 		{
-			if (GameData::Peek<int>(item, g_offsets.item_iId) != id)
+			if (GameData::Peek<int>(item, g_offsets->item_iId) != id)
 				continue;
 
-			int ammo = GameData::Peek<int>(item, g_offsets.wpn_iPrimaryAmmoType);
+			int ammo = GameData::Peek<int>(item, g_offsets->wpn_iPrimaryAmmoType);
 			if (ammo < 0 || ammo >= MAX_AMMO_SLOTS)
 				return true;
-			return GameData::Peek<int>(owner, g_offsets.plr_rgAmmo + ammo * static_cast<int>(sizeof(int))) < CS_GrenadeMax(id);
+			return GameData::Peek<int>(owner, g_offsets->plr_rgAmmo + ammo * static_cast<int>(sizeof(int))) < CS_GrenadeMax(id);
 		}
 		return true;
 	}
@@ -140,7 +140,7 @@ namespace
 		if (strcmp(classname, "weaponbox") == 0)
 			return BoxWeapon(priv);
 		if (strcmp(classname, "armoury_entity") == 0)
-			return g_offsets.arm_iItem >= 0 ? CS_ArmouryWeapon(GameData::Peek<int>(priv, g_offsets.arm_iItem)) : 0;
+			return g_offsets->arm_iItem >= 0 ? CS_ArmouryWeapon(GameData::Peek<int>(priv, g_offsets->arm_iItem)) : 0;
 		return CS_WeaponId(classname);
 	}
 
@@ -157,9 +157,9 @@ namespace
 	bool InBombZone(edict_t *pEdict)
 	{
 		void *priv = CBotPrivateData(pEdict);
-		if (!priv || g_offsets.plr_signals < 0)
+		if (!priv || g_offsets->plr_signals < 0)
 			return false;
-		return (GameData::Peek<int>(priv, g_offsets.plr_signals + kSignalStateOffset) & kSignalBomb) != 0;
+		return (GameData::Peek<int>(priv, g_offsets->plr_signals + kSignalStateOffset) & kSignalBomb) != 0;
 	}
 
 	bool StopPlant(BotAbility::State &st, const char *why, float retry)
@@ -200,10 +200,10 @@ bool CCSProfile::PreThink(edict_t *pEdict) const
 {
 	void *priv = CBotPrivateData(pEdict);
 	int slot = PlayerSlot(pEdict);
-	if (!priv || !slot || g_offsets.plr_iJoiningState < 0 || g_offsets.plr_iMenu < 0)
+	if (!priv || !slot || g_offsets->plr_iJoiningState < 0 || g_offsets->plr_iMenu < 0)
 		return false;
 
-	int join = GameData::Peek<int>(priv, g_offsets.plr_iJoiningState);
+	int join = GameData::Peek<int>(priv, g_offsets->plr_iJoiningState);
 	if (join == kJoined)
 		return false;
 
@@ -215,7 +215,7 @@ bool CCSProfile::PreThink(edict_t *pEdict) const
 	}
 	else if (now >= g_nextJoin[slot] || g_nextJoin[slot] - now > kJoinInterval)
 	{
-		int menu = GameData::Peek<int>(priv, g_offsets.plr_iMenu);
+		int menu = GameData::Peek<int>(priv, g_offsets->plr_iMenu);
 		char cmd[32] = "";
 		if (menu == kMenuChooseAppearance)
 		{
@@ -242,7 +242,7 @@ bool CCSProfile::PreThink(edict_t *pEdict) const
 
 void CCSProfile::RefreshWorld() const
 {
-	if (g_offsets.plr_iTeam < 0)
+	if (g_offsets->plr_iTeam < 0)
 		return;
 
 	for (int i = 1; i <= gpGlobals->maxClients; ++i)
@@ -252,7 +252,7 @@ void CCSProfile::RefreshWorld() const
 		if (!priv)
 			continue;
 
-		int team = GameData::Peek<int>(priv, g_offsets.plr_iTeam);
+		int team = GameData::Peek<int>(priv, g_offsets->plr_iTeam);
 		ent->v.team = team == kTeamTerrorist ? 2 : team == kTeamCT ? 1 : 0;
 	}
 }
@@ -353,10 +353,10 @@ bool CCSProfile::StartAbility(CBot &bot, const char *name, const char *, edict_t
 unsigned short CCSProfile::FireToggle(const CBot &bot, bool firing) const
 {
 	void *priv = CBotPrivateData(bot.pEdict);
-	if (!priv || !Flag(priv, g_offsets.plr_bOwnsShield))
+	if (!priv || !Flag(priv, g_offsets->plr_bOwnsShield))
 		return 0;
 
-	bool drawn = Flag(priv, g_offsets.plr_bShieldDrawn);
+	bool drawn = Flag(priv, g_offsets->plr_bShieldDrawn);
 	bool want = BotCombat::Active(bot) && !firing;
 	if (drawn == want)
 		return 0;
@@ -387,21 +387,21 @@ bool CCSProfile::SpreadWide(edict_t *player, int id, void *weapon, float limit, 
 	float now = gpGlobals->time;
 	if (s->recover > 0.f)
 	{
-		if (g_offsets.wpn_flLastFire < 0)
+		if (g_offsets->wpn_flLastFire < 0)
 			return false;
 		if (a + b * (1.f - s->base) > limit || a + b * (1.f - s->floor) <= limit)
 			return false;
 
-		ready = GameData::Peek<float>(weapon, g_offsets.wpn_flLastFire) + s->recover;
+		ready = GameData::Peek<float>(weapon, g_offsets->wpn_flLastFire) + s->recover;
 		return now < ready;
 	}
 
-	if (g_offsets.wpn_flAccuracy < 0 || g_offsets.wpn_iShotsFired < 0)
+	if (g_offsets->wpn_flAccuracy < 0 || g_offsets->wpn_iShotsFired < 0)
 		return false;
-	if (a + b * s->base > limit || a + b * GameData::Peek<float>(weapon, g_offsets.wpn_flAccuracy) <= limit)
+	if (a + b * s->base > limit || a + b * GameData::Peek<float>(weapon, g_offsets->wpn_flAccuracy) <= limit)
 		return false;
 
-	int shots = std::min(GameData::Peek<int>(weapon, g_offsets.wpn_iShotsFired), kShotsCap);
+	int shots = std::min(GameData::Peek<int>(weapon, g_offsets->wpn_iShotsFired), kShotsCap);
 	ready = now + kShotsDelay + kShotsDecay * static_cast<float>(shots);
 	return true;
 }
@@ -413,7 +413,7 @@ bool CCSProfile::BraceSpeed(edict_t *player, int id, void *weapon, float limit, 
 	if (!s || !player || !weapon || limit <= 0.f)
 		return true;
 
-	float acc = g_offsets.wpn_flAccuracy >= 0 ? GameData::Peek<float>(weapon, g_offsets.wpn_flAccuracy) : s->base;
+	float acc = g_offsets->wpn_flAccuracy >= 0 ? GameData::Peek<float>(weapon, g_offsets->wpn_flAccuracy) : s->base;
 	float cone = s->moveA + s->moveB * (s->recover > 0.f ? 1.f - acc : acc);
 	if (!Zoomed(player))
 		cone += s->unzoomed;
@@ -424,22 +424,26 @@ bool CCSProfile::BraceSpeed(edict_t *player, int id, void *weapon, float limit, 
 
 bool CCSProfile::ItemUsable(edict_t *player, edict_t *item) const
 {
-	void *owner = CBotPrivateData(player);
-	if (!owner || !item || item->free || !Own(item))
+	if (!item || item->free || !Own(item))
 		return true;
 
 	void *priv = CBotPrivateData(item);
 	if (!priv)
 		return true;
 
+	void *owner = CBotPrivateData(player);
 	const char *classname = CBotClassOf(item);
-	bool vip = Flag(owner, g_offsets.plr_bIsVIP);
 	bool box = strcmp(classname, "weaponbox") == 0;
 
+	if (box && Flag(priv, g_offsets->box_bIsBomb))
+		return owner && Own(player) && CBotCvarFloat("crossbot_carry") != 0.f &&
+			(g_offsets->plr_iTeam < 0 || GameData::Peek<int>(owner, g_offsets->plr_iTeam) == kTeamTerrorist);
+	if (!owner)
+		return true;
+
+	bool vip = Flag(owner, g_offsets->plr_bIsVIP);
 	if (vip && (box || strcmp(classname, "armoury_entity") == 0))
 		return false;
-	if (box && Flag(priv, g_offsets.box_bIsBomb))
-		return g_offsets.plr_iTeam < 0 || GameData::Peek<int>(owner, g_offsets.plr_iTeam) == kTeamTerrorist;
 
 	int id = ItemWeapon(priv, classname);
 	return id == 0 || Fits(owner, id, vip);
@@ -450,7 +454,7 @@ ItemKind CCSProfile::ClassifyItem(edict_t *ent) const
 	if (ent && !ent->free && strcmp(CBotClassOf(ent), "armoury_entity") == 0)
 	{
 		void *priv = Own(ent) ? CBotPrivateData(ent) : nullptr;
-		if (priv && g_offsets.arm_iItem >= 0 && CS_ArmouryArmor(GameData::Peek<int>(priv, g_offsets.arm_iItem)))
+		if (priv && g_offsets->arm_iItem >= 0 && CS_ArmouryArmor(GameData::Peek<int>(priv, g_offsets->arm_iItem)))
 			return ITEM_PICKUP;
 		return ITEM_WEAPON;
 	}

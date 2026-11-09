@@ -82,6 +82,11 @@ void RunInGame(int iGame, void (*callback)(void *context), void *context)
 		callback(context);
 }
 
+void RunInGameSingle(int iGame, edict_t *ent, void (*callback)(void *context), void *context)
+{
+	RunInGame(iGame, callback, context);
+}
+
 #else
 
 int NumGames()
@@ -134,6 +139,14 @@ void RunInGame(int iGame, void (*callback)(void *context), void *context)
 		return;
 
 	CrossPlay::GameContext(iGame, callback, context);
+}
+
+void RunInGameSingle(int iGame, edict_t *ent, void (*callback)(void *context), void *context)
+{
+	if (iGame < 0 || iGame >= NumGames() || !ent)
+		return;
+
+	CrossPlay::GameContextSingle(iGame, ent, callback, context);
 }
 
 #endif

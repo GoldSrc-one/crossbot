@@ -11,7 +11,7 @@
 namespace
 {
 
-const char *const kTeamGameDirs[] = { "cstrike", "czero", "tfc", "dod" };
+const char *const kTeamGameDirs[] = { "cstrike", "czero", "tfc", "dod", "firearms" };
 
 char g_mapGameDir[64] = "?";
 bool g_mapTeamplay = false;

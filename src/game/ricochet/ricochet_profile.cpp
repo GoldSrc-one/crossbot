@@ -67,10 +67,10 @@ bool CRicochetProfile::ModeAvailable(edict_t *player, const WeaponSpec &spec, co
 	if (&mode != &spec.primary)
 		return true;
 
-	if (!player || g_offsets.plr_iPowerups < 0 || !CBotPrivateData(player))
+	if (!player || g_offsets->plr_iPowerups < 0 || !CBotPrivateData(player))
 		return false;
 
-	return (GameData::Peek<int>(CBotPrivateData(player), g_offsets.plr_iPowerups) & kRicochetPowHard) != 0;
+	return (GameData::Peek<int>(CBotPrivateData(player), g_offsets->plr_iPowerups) & kRicochetPowHard) != 0;
 }
 
 bool CRicochetProfile::MeleeOnlyAllows(int id) const

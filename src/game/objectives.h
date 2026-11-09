@@ -37,6 +37,7 @@ struct Payload
 	int defendTeams = 0;
 	unsigned short buttons = 0;
 	bool shared = false;
+	bool ownerOnly = false;
 };
 
 struct Carrier
@@ -90,6 +91,8 @@ bool Active();
 void Refresh(bool force = false);
 
 const Tables &Get();
+
+bool Takes(const edict_t *player, const Payload &payload);
 
 const Sandbag *FindSandbag(int entIndex);
 

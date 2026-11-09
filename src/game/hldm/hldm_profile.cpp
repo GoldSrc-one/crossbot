@@ -182,13 +182,13 @@ bool CHLDMProfile::PreThink(edict_t *pEdict) const
 		return false;
 	}
 
-	void *active = GameData::Peek<void *>(priv, g_offsets.plr_pActiveItem);
+	void *active = GameData::Peek<void *>(priv, g_offsets->plr_pActiveItem);
 	if (!active || active == g_setupDone[index])
 		return false;
 
 	g_setupDone[index] = active;
 
-	const WeaponSpec *spec = GetWeaponSpec(GameData::Peek<int>(active, g_offsets.item_iId));
+	const WeaponSpec *spec = GetWeaponSpec(GameData::Peek<int>(active, g_offsets->item_iId));
 	if (spec && spec->setup)
 		FakeCmd::Run(pEdict, spec->setup);
 

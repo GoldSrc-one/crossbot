@@ -222,7 +222,7 @@ derived from `physics.maxSpeed` is then designed for a bot 50 u/s faster than th
 ping-pongs between two 320-speed routes until it times out). Getting the cap right is what makes the design speed
 and the achievable speed the same number.
 
-**`Bot_Physics`** reads `sv_airaccelerate`, `sv_accelerate`, `sv_friction`, `sv_stopspeed`, `sv_edgefriction` and
+**`Bot_Physics`** reads `sv_airaccelerate`, `sv_accelerate`, `sv_friction`, `sv_stopspeed`, `edgefriction` and
 `sv_maxvelocity`, so plan-time physics match a non-default server. It does not read `sv_gravity` — the 800 is
 `PmSim::kGravity` (`doc/games.md`) — but multiplies by `pev->gravity`, which `trigger_gravity` writes onto the
 player and which decides which air moves exist (`doc/path_planning.md`, "Planning with gravity multipliers").

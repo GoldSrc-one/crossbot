@@ -6,10 +6,13 @@
 #include <string>
 
 #include "game_profile.h"
+#include "ahl/ahl_profile.h"
 #include "cstrike/cs_profile.h"
 #include "dmc/dmc_profile.h"
 #include "dod/dod_profile.h"
+#include "firearms/firearms_profile.h"
 #include "hldm/hldm_profile.h"
+#include "pvk/pvk_profile.h"
 #include "ricochet/ricochet_profile.h"
 #include "tfc/tfc_profile.h"
 #include "ts/ts_profile.h"
@@ -32,6 +35,12 @@ namespace
 			return std::make_unique<CDODProfile>();
 		if (kind == "ts")
 			return std::make_unique<CTSProfile>();
+		if (kind == "ahl")
+			return std::make_unique<CAHLProfile>();
+		if (kind == "firearms")
+			return std::make_unique<CFirearmsProfile>();
+		if (kind == "pvk")
+			return std::make_unique<CPvKProfile>();
 		return nullptr;
 	}
 

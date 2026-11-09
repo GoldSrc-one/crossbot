@@ -381,6 +381,7 @@ void Intents(const CBot &bot, std::vector<Intent> &out)
 		for (const Objectives::Payload &payload : tables.payloads)
 		{
 			if ((payload.carryTeams & bit) != 0 && payload.ent.Get() &&
+				Objectives::Takes(bot.pEdict, payload) &&
 				Matches(payload.id, payload.group, site.needId, site.needGroup))
 				return true;
 		}
@@ -446,6 +447,8 @@ void Intents(const CBot &bot, std::vector<Intent> &out)
 		if ((payload.carryTeams & bit) != 0)
 		{
 			if (payload.shared ? sharedMine >= cap : !held.empty())
+				continue;
+			if (!Objectives::Takes(bot.pEdict, payload))
 				continue;
 
 			Intent &intent = Push(out, ent, ent->v.origin, false, KIND_FETCH, kRankTake);

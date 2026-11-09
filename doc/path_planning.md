@@ -1091,7 +1091,7 @@ plan `Retract` changes.
 
 Every run-up ends at a ledge, and `PM_Friction` charges for that: it traces `kEdgeProbeAhead` (16) ahead along
 the velocity and `kEdgeProbeDrop` (34) down, and when that comes back clear multiplies ground friction by
-`sv_edgefriction`, normally 2. So the last 16 units before any launch run at friction 8, not 4. The follower
+`edgefriction`, normally 2. So the last 16 units before any launch run at friction 8, not 4. The follower
 models this (`Bot_DrivePhysics`, `doc/movement.md`), but that only corrects its throttle; `MakePlanTraces`
 copies plain `Bot_Physics`, so the planner has to model the ledge itself or it sizes every approach with half
 the real friction.
@@ -1298,7 +1298,7 @@ tail of a segment ending at rest costs about `(sLen / maxSpeed) * ln(maxSpeed)` 
 - `accelerate`, `groundFriction`, `stopSpeed` — `sv_accelerate`, `sv_friction`, `sv_stopspeed`. `PmSimulator`
   never reads them; they are carried for `BuildPathProfile` and `NavFollow::SolveDrive`, where ground physics is
   modelled.
-- `edgeFriction` — `sv_edgefriction`. Not applied here: `Bot_DrivePhysics` folds it into `groundFriction` for
+- `edgeFriction` — `edgefriction`. Not applied here: `Bot_DrivePhysics` folds it into `groundFriction` for
   the frames the bot is at a drop (`doc/movement.md`, `NavFollow::SolveDrive`).
 - `friction` — `pmove->friction`, the per-entity multiplier, not `sv_friction`.
 

@@ -459,15 +459,15 @@ bool CDODProfile::PreThink(edict_t *pEdict) const
 	bool teamed = team == kAllies || team == kAxis;
 	int next = -1;
 	void *priv = CBotPrivateData(pEdict);
-	if (priv && g_offsets.plr_iNextClass >= 0)
-		next = GameData::Peek<int>(priv, g_offsets.plr_iNextClass);
+	if (priv && g_offsets->plr_iNextClass >= 0)
+		next = GameData::Peek<int>(priv, g_offsets->plr_iNextClass);
 	else if (pEdict->v.playerclass != 0)
 		next = pEdict->v.playerclass;
 
 	if (teamed && next != -1)
 		return false;
 
-	if (priv && g_offsets.plr_fInitHUD >= 0 && GameData::Peek<int>(priv, g_offsets.plr_fInitHUD))
+	if (priv && g_offsets->plr_fInitHUD >= 0 && GameData::Peek<int>(priv, g_offsets->plr_fInitHUD))
 	{
 		IdleMove(pEdict);
 		return true;
@@ -550,14 +550,14 @@ float CDODProfile::EvaluateCombat(edict_t *pEdict, const BotInventory &inv) cons
 unsigned short CDODProfile::FireToggle(const CBot &bot, bool firing) const
 {
 	const BotInventory &inv = bot.inventory;
-	if (inv.activeIndex < 0 || inv.activeIndex >= inv.count || g_offsets.wpn_iWeaponState < 0)
+	if (inv.activeIndex < 0 || inv.activeIndex >= inv.count || g_offsets->wpn_iWeaponState < 0)
 		return 0;
 
 	const BotWeapon &w = inv.weapons[inv.activeIndex];
 	if (!DOD_IsRocket(w.id) || !w.priv)
 		return 0;
 
-	bool raised = (GameData::Peek<int>(w.priv, g_offsets.wpn_iWeaponState) & kStateScoped) != 0;
+	bool raised = (GameData::Peek<int>(w.priv, g_offsets->wpn_iWeaponState) & kStateScoped) != 0;
 	bool want = firing && bot.pEdict->v.waterlevel < 2;
 	if (raised == want)
 		return 0;
@@ -569,10 +569,10 @@ unsigned short CDODProfile::FireToggle(const CBot &bot, bool firing) const
 bool CDODProfile::Zoomed(edict_t *pEdict) const
 {
 	void *priv = CBotPrivateData(pEdict);
-	if (!priv || g_offsets.plr_iFOV < 0)
+	if (!priv || g_offsets->plr_iFOV < 0)
 		return CHLDMProfile::Zoomed(pEdict);
 
-	int fov = GameData::Peek<int>(priv, g_offsets.plr_iFOV);
+	int fov = GameData::Peek<int>(priv, g_offsets->plr_iFOV);
 	return fov > 0 && fov < 90;
 }
 
@@ -797,12 +797,12 @@ bool CDODProfile::ReadInventory(edict_t *player, BotInventory &out) const
 		if (!w.priv)
 			continue;
 
-		if ((w.id == DOD_ENFIELD || w.id == DOD_FG42) && g_offsets.wpn_iWeaponState >= 0 &&
-			(GameData::Peek<int>(w.priv, g_offsets.wpn_iWeaponState) & kStateScoped) != 0)
+		if ((w.id == DOD_ENFIELD || w.id == DOD_FG42) && g_offsets->wpn_iWeaponState >= 0 &&
+			(GameData::Peek<int>(w.priv, g_offsets->wpn_iWeaponState) & kStateScoped) != 0)
 			w.id = (w.id == DOD_ENFIELD) ? DOD_SCOPEDENFIELD : DOD_SCOPEDFG42;
 
-		if (w.id >= DOD_HANDGRENADE && w.id <= DOD_HANDGRENADE_EX && g_offsets.gren_flStartThrow >= 0)
-			w.throwStart = GameData::Peek<float>(w.priv, g_offsets.gren_flStartThrow);
+		if (w.id >= DOD_HANDGRENADE && w.id <= DOD_HANDGRENADE_EX && g_offsets->gren_flStartThrow >= 0)
+			w.throwStart = GameData::Peek<float>(w.priv, g_offsets->gren_flStartThrow);
 	}
 
 	int slot = PlayerSlot(player);

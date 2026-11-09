@@ -99,9 +99,9 @@ namespace
 
 	bool HasQuakeOffsets()
 	{
-		return g_offsets.plr_iQuakeItems >= 0 && g_offsets.plr_iQuakeWeapon >= 0 &&
-			g_offsets.plr_iAmmoShells >= 0 && g_offsets.plr_iAmmoNails >= 0 &&
-			g_offsets.plr_iAmmoRockets >= 0 && g_offsets.plr_iAmmoCells >= 0;
+		return g_offsets->plr_iQuakeItems >= 0 && g_offsets->plr_iQuakeWeapon >= 0 &&
+			g_offsets->plr_iAmmoShells >= 0 && g_offsets->plr_iAmmoNails >= 0 &&
+			g_offsets->plr_iAmmoRockets >= 0 && g_offsets->plr_iAmmoCells >= 0;
 	}
 }
 
@@ -167,14 +167,14 @@ bool CDMCProfile::ReadInventory(edict_t *player, BotInventory &out) const
 	if (!priv)
 		return true;
 
-	out.nextAttack = GameData::Peek<float>(priv, g_offsets.mon_flNextAttack);
-	out.ammo[DMC_POOL_SHELLS] = GameData::Peek<int>(priv, g_offsets.plr_iAmmoShells);
-	out.ammo[DMC_POOL_NAILS] = GameData::Peek<int>(priv, g_offsets.plr_iAmmoNails);
-	out.ammo[DMC_POOL_ROCKETS] = GameData::Peek<int>(priv, g_offsets.plr_iAmmoRockets);
-	out.ammo[DMC_POOL_CELLS] = GameData::Peek<int>(priv, g_offsets.plr_iAmmoCells);
+	out.nextAttack = GameData::Peek<float>(priv, g_offsets->mon_flNextAttack);
+	out.ammo[DMC_POOL_SHELLS] = GameData::Peek<int>(priv, g_offsets->plr_iAmmoShells);
+	out.ammo[DMC_POOL_NAILS] = GameData::Peek<int>(priv, g_offsets->plr_iAmmoNails);
+	out.ammo[DMC_POOL_ROCKETS] = GameData::Peek<int>(priv, g_offsets->plr_iAmmoRockets);
+	out.ammo[DMC_POOL_CELLS] = GameData::Peek<int>(priv, g_offsets->plr_iAmmoCells);
 
-	int items = GameData::Peek<int>(priv, g_offsets.plr_iQuakeItems);
-	int held = GameData::Peek<int>(priv, g_offsets.plr_iQuakeWeapon);
+	int items = GameData::Peek<int>(priv, g_offsets->plr_iQuakeItems);
+	int held = GameData::Peek<int>(priv, g_offsets->plr_iQuakeWeapon);
 
 	for (int id = DMC_AXE; id < DMC_WEAPON_SLOTS && out.count < kMaxBotWeapons; ++id)
 	{

@@ -23,6 +23,7 @@
 #include "../brain/json.h"
 #include "../game/crossplay.h"
 #include "../game/ent_handle.h"
+#include "../game/fake_cmd.h"
 #include "../game/game_profile.h"
 #include "../game/gamedata.h"
 #include "../game/give_item.h"
@@ -131,11 +132,11 @@ namespace
 			walked, pevBits, walked == (pevBits & ~kSuitBit) ? "match" : "MISMATCH");
 		SERVER_PRINT(msg);
 
-		if (g_offsets.plr_iPowerups >= 0 && CBotPrivateData(player))
+		if (g_offsets->plr_iPowerups >= 0 && CBotPrivateData(player))
 		{
 			snprintf(msg, sizeof(msg), "CrossBot:  powerups 0x%x, +4 = %d\n",
-				GameData::Peek<int>(CBotPrivateData(player), g_offsets.plr_iPowerups),
-				GameData::Peek<int>(CBotPrivateData(player), g_offsets.plr_iPowerups + 4));
+				GameData::Peek<int>(CBotPrivateData(player), g_offsets->plr_iPowerups),
+				GameData::Peek<int>(CBotPrivateData(player), g_offsets->plr_iPowerups + 4));
 			SERVER_PRINT(msg);
 		}
 
@@ -888,6 +889,56 @@ namespace
 			SERVER_PRINT("CrossBot: no bots connected.\n");
 	}
 
+	void Cmd_CrossBotCmd()
+	{
+		if (CMD_ARGC() < 3)
+		{
+			SERVER_PRINT("CrossBot: crossbot_cmd <bot> <client command...>\n");
+			return;
+		}
+
+		edict_t *ent = nullptr;
+		if (!FindBotOrComplain(CMD_ARGV(1), ent))
+			return;
+
+		char cmd[FakeCmd::kMaxLength] = {};
+		int len = 0;
+		for (int i = 2; i < CMD_ARGC() && len < static_cast<int>(sizeof(cmd)); ++i)
+			len += snprintf(cmd + len, sizeof(cmd) - len, i > 2 ? " %s" : "%s", CMD_ARGV(i));
+
+		char msg[256];
+		snprintf(msg, sizeof(msg), "CrossBot: %s runs '%s': %s\n", CBotPlayerNameOf(ent), cmd,
+			FakeCmd::Run(ent, cmd) ? "sent" : "refused");
+		SERVER_PRINT(msg);
+	}
+
+	void Cmd_CrossBotPeek()
+	{
+		if (CMD_ARGC() < 3)
+		{
+			SERVER_PRINT("CrossBot: crossbot_peek <player> <byte offset>...\n");
+			return;
+		}
+
+		edict_t *ent = FindPlayerOrComplain(CMD_ARGV(1));
+		if (!ent)
+			return;
+
+		ScopedGame ctx(ent);
+		void *priv = CBotPrivateData(ent);
+		if (!priv)
+			return;
+
+		for (int i = 2; i < CMD_ARGC(); ++i)
+		{
+			int offset = static_cast<int>(strtol(CMD_ARGV(i), nullptr, 0));
+			char msg[128];
+			snprintf(msg, sizeof(msg), "CrossBot: %s +0x%X = %d (0x%08X)\n", CBotPlayerNameOf(ent), offset,
+				GameData::Peek<int>(priv, offset), GameData::Peek<int>(priv, offset));
+			SERVER_PRINT(msg);
+		}
+	}
+
 	void Cmd_CrossBotKill()
 	{
 		if (!BotManager::KillAllBots())
@@ -1284,6 +1335,8 @@ void Register()
 	ADD_SERVER_COMMAND("crossbot_revenge_probe", Cmd_CrossBotRevengeProbe);
 	ADD_SERVER_COMMAND("crossbot_teleport", Cmd_CrossBotTeleport);
 	ADD_SERVER_COMMAND("crossbot_kill", Cmd_CrossBotKill);
+	ADD_SERVER_COMMAND("crossbot_cmd", Cmd_CrossBotCmd);
+	ADD_SERVER_COMMAND("crossbot_peek", Cmd_CrossBotPeek);
 	ADD_SERVER_COMMAND("crossbot_nav_status", Cmd_CrossBotNavStatus);
 	ADD_SERVER_COMMAND("crossbot_list_spawns", Cmd_CrossBotListSpawns);
 	ADD_SERVER_COMMAND("crossbot_list_targets", Cmd_CrossBotListTargets);

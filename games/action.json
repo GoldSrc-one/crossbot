@@ -1,0 +1,294 @@
+{
+	"profile": "ahl",
+	"name": "AHL",
+	"deathmatchOnly": true,
+	"itemSlots": 1,
+	"melee": [
+		1,
+		2
+	],
+	"preferred": [
+		"item_healthkit",
+		"weapon_msg90",
+		"weapon_50cal",
+		"weapon_hkmp5"
+	],
+	"weapons": {
+		"weapon_fists": {
+			"id": 1,
+			"clipSize": -1,
+			"value": 0.05,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"range": 32
+			}
+		},
+		"weapon_knife": {
+			"id": 2,
+			"clipSize": -1,
+			"value": 0.08,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"range": 40
+			}
+		},
+		"weapon_beretta": {
+			"id": 4,
+			"clipSize": 15,
+			"value": 0.15,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_beretta"
+			}
+		},
+		"weapon_anaconda": {
+			"id": 5,
+			"clipSize": 6,
+			"value": 0.2,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_44"
+			}
+		},
+		"weapon_colt": {
+			"id": 6,
+			"clipSize": 7,
+			"value": 0.15,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_colt"
+			}
+		},
+		"weapon_de50": {
+			"id": 7,
+			"clipSize": 7,
+			"value": 0.2,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_de50"
+			}
+		},
+		"weapon_saa": {
+			"id": 8,
+			"clipSize": 6,
+			"value": 0.15,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_saa"
+			}
+		},
+		"weapon_akimbob": {
+			"id": 9,
+			"clipSize": 30,
+			"value": 0.22,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_beretta"
+			}
+		},
+		"weapon_akimcolt": {
+			"id": 10,
+			"clipSize": 14,
+			"value": 0.22,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_colt"
+			}
+		},
+		"weapon_akimsaa": {
+			"id": 11,
+			"clipSize": 12,
+			"value": 0.2,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_saa"
+			}
+		},
+		"weapon_handcannon": {
+			"id": 12,
+			"clipSize": 2,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				],
+				"range": 1024
+			},
+			"ammoEntity": {
+				"clip": "ammo_shells"
+			}
+		},
+		"weapon_ithaca": {
+			"id": 13,
+			"clipSize": 6,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				],
+				"range": 1024
+			},
+			"ammoEntity": {
+				"clip": "ammo_shells"
+			}
+		},
+		"weapon_hkmp5": {
+			"id": 14,
+			"clipSize": 30,
+			"value": 0.28,
+			"rangeClass": "close",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_mp5clip"
+			}
+		},
+		"weapon_m4": {
+			"id": 15,
+			"clipSize": 30,
+			"value": 0.3,
+			"rangeClass": "long",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_m4clip"
+			}
+		},
+		"weapon_msg90": {
+			"id": 16,
+			"clipSize": 5,
+			"value": 0.3,
+			"rangeClass": "long",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_766mm"
+			}
+		},
+		"weapon_50cal": {
+			"id": 17,
+			"clipSize": 6,
+			"value": 0.32,
+			"rangeClass": "long",
+			"primary": {
+				"fire": "hold",
+				"aim": "target",
+				"ammo": "clip",
+				"ammoPerShot": 1,
+				"quirks": [
+					"nounderwater"
+				]
+			},
+			"ammoEntity": {
+				"clip": "ammo_50cal"
+			}
+		}
+	}
+}

@@ -135,7 +135,9 @@ bool CTFCProfile::PreThink(edict_t *pEdict) const
 		return true;
 	}
 
-	if (pEdict->v.team != 0 && pEdict->v.playerclass != 0)
+	void *priv = CBotPrivateData(pEdict);
+	int team = (priv && g_offsets->ent_teamNo >= 0) ? GameData::Peek<int>(priv, g_offsets->ent_teamNo) : pEdict->v.team;
+	if (team != 0 && pEdict->v.playerclass != 0)
 		return false;
 
 	int slot = PlayerSlot(pEdict);
@@ -148,7 +150,7 @@ bool CTFCProfile::PreThink(edict_t *pEdict) const
 		g_nextJoin[slot] = now + kJoinInterval;
 
 		char cmd[32];
-		if (pEdict->v.team == 0)
+		if (team == 0)
 			snprintf(cmd, sizeof(cmd), "jointeam 5");
 		else
 			snprintf(cmd, sizeof(cmd), "%s", g_class[slot][0] ? g_class[slot] : kRandomClass);
@@ -163,8 +165,8 @@ bool CTFCProfile::OffhandRead(edict_t *pEdict, int slot, OffhandInfo &out) const
 {
 	out = OffhandInfo();
 
-	int countField = (slot == 0) ? g_offsets.ent_noGrenades1 : g_offsets.ent_noGrenades2;
-	int typeField = (slot == 0) ? g_offsets.ent_tpGrenades1 : g_offsets.ent_tpGrenades2;
+	int countField = (slot == 0) ? g_offsets->ent_noGrenades1 : g_offsets->ent_noGrenades2;
+	int typeField = (slot == 0) ? g_offsets->ent_tpGrenades1 : g_offsets->ent_tpGrenades2;
 	if (slot < 0 || slot >= kMaxOffhandSlots || countField < 0 || typeField < 0)
 		return false;
 
@@ -172,9 +174,9 @@ bool CTFCProfile::OffhandRead(edict_t *pEdict, int slot, OffhandInfo &out) const
 	if (!priv)
 		return false;
 
-	if (g_offsets.ent_isBuilding >= 0 && GameData::Peek<int>(priv, g_offsets.ent_isBuilding) != 0)
+	if (g_offsets->ent_isBuilding >= 0 && GameData::Peek<int>(priv, g_offsets->ent_isBuilding) != 0)
 		return false;
-	if (g_offsets.ent_isFeigning >= 0 && GameData::Peek<int>(priv, g_offsets.ent_isFeigning) != 0)
+	if (g_offsets->ent_isFeigning >= 0 && GameData::Peek<int>(priv, g_offsets->ent_isFeigning) != 0)
 		return false;
 
 	out.type = GameData::Peek<int>(priv, typeField);
@@ -229,9 +231,9 @@ const char *CTFCProfile::OffhandCommand(int slot, bool prime) const
 bool CTFCProfile::OffhandPrimed(edict_t *pEdict) const
 {
 	void *priv = CBotPrivateData(pEdict);
-	if (!priv || g_offsets.ent_tfState < 0)
+	if (!priv || g_offsets->ent_tfState < 0)
 		return false;
-	return (GameData::Peek<int>(priv, g_offsets.ent_tfState) & kTfStatePrimed) != 0;
+	return (GameData::Peek<int>(priv, g_offsets->ent_tfState) & kTfStatePrimed) != 0;
 }
 
 bool CTFCProfile::AbilityRun(CBot &bot, const Nav::NavMesh &mesh) const
@@ -377,10 +379,10 @@ bool CTFCProfile::ReadInventory(edict_t *player, BotInventory &out) const
 
 	void *priv = CBotPrivateData(player);
 	const int fields[] = {
-		g_offsets.ent_ammoShells, g_offsets.ent_ammoNails, g_offsets.ent_ammoCells, g_offsets.ent_ammoRockets,
+		g_offsets->ent_ammoShells, g_offsets->ent_ammoNails, g_offsets->ent_ammoCells, g_offsets->ent_ammoRockets,
 	};
 
-	int tfState = (g_offsets.ent_tfState >= 0) ? GameData::Peek<int>(priv, g_offsets.ent_tfState) : 0;
+	int tfState = (g_offsets->ent_tfState >= 0) ? GameData::Peek<int>(priv, g_offsets->ent_tfState) : 0;
 
 	for (int i = 0; i < out.count; ++i)
 	{

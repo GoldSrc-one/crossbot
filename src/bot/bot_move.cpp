@@ -782,7 +782,7 @@ PmSim::PmPhysics Bot_Physics(edict_t *pEdict)
 	if (stopSpeed <= 0.f)
 		stopSpeed = 100.f;
 
-	float edgeFriction = CBotCvarFloat("sv_edgefriction");
+	float edgeFriction = CBotCvarFloat("edgefriction");
 	if (edgeFriction <= 0.f)
 		edgeFriction = 2.f;
 

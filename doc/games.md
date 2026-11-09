@@ -256,7 +256,7 @@ class, weapons and roles under another name.
 
 | key | meaning | default |
 |---|---|---|
-| `profile` | `hldm`, `ricochet`, `dmc`, `tfc`, `cs`, `dod`, `ts` | required (directly or via `base`) |
+| `profile` | `hldm`, `ricochet`, `dmc`, `tfc`, `cs`, `dod`, `ts`, `pvk`, `firearms`, `ahl` | required (directly or via `base`) |
 | `name` | `GetName()`, printed in the `ready (profile ...)` line | `""` |
 | `deathmatchOnly` | needs `deathmatch 1` | false |
 | `itemSlots` | `ItemSlots()` | 6 |
@@ -446,7 +446,9 @@ Friendly fire is off on the mods covered, so this is about behaviour that would 
 damage.
 
 **Teams are a property of the map.** `DetectMap()` reads `XPlay::GameDir(XPlay::MapOwner())` (the game
-owning worldspawn) and matches `cstrike`, `czero`, `tfc` and `dod`. It cannot key off the bot's game (a
+owning worldspawn) and matches `cstrike`, `czero`, `tfc`, `dod` and `firearms`. PvK is not on the list:
+it leaves `pev->team` at 1 for all three teams (its team is `m_szTeamName`), so its bots play
+free-for-all. It cannot key off the bot's game (a
 `valve` bot on a cs map has no team mod of its own) nor `gpGlobals->teamplay` (CrossPlay swaps it to
 the entered game's value). It runs at `ServerActivate`, right after `XPlay::DetectProfiles()`, with
 `ForgetMap()` at `ServerDeactivate`. Its one printed line names the map's game and whether teams came
@@ -736,6 +738,76 @@ the latter).
 `ItemPreferred` adds `item_armor`, `weapon_dml` and `weapon_minigun`. There are no ambush or deployable
 weapons, and fists are melee.
 
+## Wanted! (games/wantedsp.json)
+
+`wantedsp.json` is Wanted! 1.6 deathmatch (`wantedsp`, `wanted.dll`) on `CHLDMProfile`, data only. The
+gamedata is the matcher's (sp oracle) and passes every required field; `crossbot_weapons` masks match.
+Like Gunman it is a pre-2.2 SDK game: `m_flNextAttack` is absolute, hence `absoluteTimers`. The table
+came from each weapon's own `GetItemInfo` (called on a factory-made object outside the server):
+pick 1 and knife 9 are melee, pistol 3, colts 16, shotgun 7, winchester 17, buffalo 18, gattlinggun 4,
+bow 6. `weapon_python` shares the pistol's id 3 and is left out; cannon, rpg, dynamite, scorpion and
+beartrap have no rows. `hn_*` maps are gametype 3 (High Noon) and place no weapons, so bots there
+fight bare-handed; the DM maps (`showdm`, `ridge`, `olglory` ...) are stocked.
+
+Wanted's game rules drive every `FL_FAKECLIENT` as one of its own "cowbots", ours included; CrossPlay's
+`wanted` feature patches that branch out, so without it a Wanted bot gets two brains.
+
+## Pirates, Vikings and Knights (pvk_profile.cpp)
+
+`CPvKProfile` is PvK Beta 2.1 (`pvk`, `dlls/hl.dll`; its `liblist.gam` names Metamod and GrogBot, so the
+install points `gamedll` at `dlls/hl.dll`). A new player is an observer (`iuser1` 3) with only the suit
+bit. `PreThink` owns the bot until it is alive with a real weapon bit, sending one command per 1.2 s in
+a loop: `jointeam <1-3>` (Pirates, Vikings, Knights; the third `crossbot_add` argument picks one by its
+first letter), `classchange` (opens the team's class menu, state 5-7 at player+0x3C4) and
+`menuselect <1-3>` (three classes per team). `menuselect` on the first team menu does not join,
+which is why the loop goes through `jointeam`. Timers are absolute (`absoluteTimers`). Every weapon is
+listed: twelve melee rows at range 48-80, flintlock, musketoon, mark musket, crossbow and longbow; the
+thrown javelin, throwing axe, parrot and powder keg have no rows.
+
+PvK's `CBaseEntity` carries 12 bytes before `pev` (16), a team-id virtual at slot 0 (`PvKTeam()`), a
+round-score virtual at 22 (`RoundScore()`) and a 5-argument `TakeDamage`; CrossPlay proxies all three.
+
+## Firearms (firearms_profile.cpp)
+
+`CFirearmsProfile` is Firearms 3.0 (`firearms`, `firearms.dll`): two teams that spawn in reinforcement
+waves after a credit-based loadout. `PreThink` answers the VGUI menu state at player+0x808 (gamedata
+`CBasePlayer::m_iMenu`, hand-added in `firearms-manual.json`) every 1.2 s:
+
+| state | menu | answer |
+|---|---|---|
+| 19 | team | `jointeam <1 red, 2 blue, 5 auto>` |
+| 14 | configurations | `vguimenuoption 1` (custom, grants the 40 credits) |
+| 1 | custom armour | `usingpreconfig`, `loadpreconfig 7 <2-9>` (a rifle), `loadpreconfig 4 <2-6>` (a pistol), `finishedpreconfig` |
+| 20 | skill | `setskill 1` |
+| 12 | done | `vguimenuoption 1` |
+
+Any other state (16 is in play, 15 waiting) is the HLDM path. `loadpreconfig A B` answers option B of
+menu A without leaving state 14; the menu-to-item map was read from the state handlers' `GiveNamedItem`
+calls (7: ak47 famas g3a3 g36e m16 ak74 m14 m4; 4: coltgov anaconda ber93r ber92f desert). Ammo is
+counted in magazines. Firearms keeps its reload state on the player, so `m_fInReload` is absent and
+optional. `pev->team` is 1 or 2, so teams are on for its maps.
+
+## Action Half-Life (ahl_profile.cpp)
+
+`CAHLProfile` is AHL Director's Cut RC2 (`action`, `ahl.dll`) deathmatch. AHL rewrote the item code, so
+the only override is `ReadInventory`:
+
+- **The inventory is one list off the player.** Every AHL entity carries `m_pNext` at 52, and the
+  player's own `m_pNext` heads its inventory; weapons, `ammo_*` boxes and `item_*` pickups share the list.
+  The walk keeps `weapon_*` entries, checks each one's `pev` points back at it (the same rule as the
+  shared walk) and stops after 64.
+- **Clip is `m_iQuantity` (64)**, gamedata'd as `CBasePlayerWeapon::m_iClip`; for the knife it is the
+  number of knives. `m_iId` is 232, timers 252/256 (relative, like HL).
+- **Ammo is carried as `ammo_*` entries** whose `m_iQuantity` is the count. There is no `m_rgAmmo` or ammo
+  type, so each weapon's pool is its list index and holds the summed quantity of the entries named by
+  its `ammoEntity`. `m_iPrimaryAmmoType`, `m_iSecondaryAmmoType`, `m_rgpPlayerItems` and `m_rgAmmo` are
+  optional for that reason; the shared walk does nothing without the last two.
+
+Ids were read live with `crossbot_equip` + `crossbot_weapons`: fists 1 and knife 2 (melee), frag 3,
+beretta 4, anaconda 5, colt 6, de50 7, saa 8, akimbob 9, akimcolt 10, akimsaa 11, handcannon 12, ithaca
+13, hkmp5 14, msg90 16, 50cal 17; ammo 18-27. `weapon_m4` as 15 is inferred (it never equipped) and
+the frag has no row. Bots spawn with AHL's random loadout.
+
 ## The Specialists (ts_profile.cpp)
 
 `CTSProfile` is The Specialists 3.0 deathmatch (`ts`, `mp.dll`): an HL SDK 2.3 MP game that, like DMC,
@@ -828,8 +900,11 @@ optional gamedata requests, and so is `CFuncTank::m_iszMaster`, which `tfc-win.j
 
 `ClientPutInServer` leaves the player with no team or class, and CrossPlay's `joinTeam` feature holds
 the spawn until `pev->playerclass` is set. `PreThink` owns the bot until both are set: `jointeam 5`
-(auto-assign to the smallest team with room) while `pev->team` is 0, then the class command, each 1.2 s
-after the last because `TeamSet` and `ChangeClass` refuse inside `m_fNextTeamOrClassChange` (1 s). The
+(auto-assign to the smallest team with room) while TFC's `team_no` is 0, then the class command, each
+1.2 s after the last because `TeamSet` and `ChangeClass` refuse inside `m_fNextTeamOrClassChange` (1 s).
+The team is read from `team_no`, not `pev->team`: on a deathmatch map CrossPlay's `FixProxyTeam` sets
+`pev->team` to 1 for every player before TFC has joined it, and `ChangeClass` refuses while `team_no` is
+0, so a `pev->team` check leaves the bot in the no-class limbo (noclip, 1 hp) forever. The
 menus only prompt; the commands work without them. The check runs every think, so a bot moved back to
 team 0 or stripped of its class just rejoins. While joining the bot sends an empty move and is marked
 `wasDead`, so the usual respawn resets run at first spawn.
@@ -1152,7 +1227,8 @@ walks to every rifle on the map. The item's weapon id comes from its classname, 
 `CWeaponBox::m_rgpPlayerItems`, and is vetoed when the bot's `m_rgpPlayerItems[slot]` is occupied
 (primary 1, pistol 2, knife 3). Grenades are capped instead: HE 1, flash 2, smoke 1 against
 `m_rgAmmo`. The VIP may take loose pistols only, never a weaponbox or armoury (`weapons.cpp:620`,
-2695); the bomb weaponbox is vetoed for CT, who would chase it forever. Only entities the bot's own game
+2695); the bomb weaponbox is vetoed for CT, who would chase it forever, for a bot of another game and under
+`crossbot_carry 0`, who cannot take it and would stand on it. Only entities the bot's own game
 owns are read. On `fy_pool_day` an armed bot's scan flips the armoury rifles to `no need` after its
 first pickup. On objective maps this rarely matters: the strategic tier wins over gathering, so an
 unarmed CT on de_dust2 defends rather than fetches.
@@ -1343,9 +1419,9 @@ wrapped fields as `{ "offset", "size", "type" }` fails every required field.
 `CBasePlayer::m_pActiveItem` 1228, `CBaseMonster::m_flNextAttack` 592), so a base-class field reads at
 the same offset off any derived object. `GameOffsets` is therefore a flat struct of ints.
 
-`CBaseEntity::pev` at 4 is hardcoded, because it is what checks every other offset (the round trip in
-`doc/combat.md`, "Validating every item pointer"). The loader still reads it and refuses a file that
-disagrees.
+`CBaseEntity::pev` is read from the file like any field and is what checks every other offset (the
+round trip in `doc/combat.md`, "Validating every item pointer"). It is 4 everywhere except PvK, whose
+`CBaseEntity` has 12 bytes of members before it (pev at 16, checked in its entity factories).
 
 ### Loading
 
@@ -1363,7 +1439,7 @@ server spawns, so profile detection stays at `ServerActivate`.
 crashes elsewhere, so once the bot uses an offset there is no degraded mode: the consistency checks in
 `bot_weapons.cpp` go through `GameData::Fatal`, which prints the reason and takes the server down.
 Loading is softer, because CrossPlay routinely loads games CrossBot cannot play: `LoadOne` returns a
-reason (unreadable file, bad JSON, missing required field, `pev` not 4), `LoadAll` prints it and leaves
+reason (unreadable file, bad JSON, missing required field), `LoadAll` prints it and leaves
 that game unloaded, `XPlay::Supported` is false and `crossbot_add` refuses it by name.
 
 ### Which fields may be requested
@@ -1401,7 +1477,8 @@ would make it safe: see "The deployables".
 
 A `Request` can be optional; a missing optional field stays -1 and every reader tests it first. Fields
 that exist only in some games are optional: Half-Life's client-weapon state on `CBaseEntity`
-(`m_fInAttack`, `m_flStartThrow`, `m_chargeReady`, absent in Ricochet), `rpg_cActiveRockets`,
+(`m_fInAttack`, `m_flStartThrow`, `m_chargeReady`, absent in Ricochet), `m_fInReload` (Firearms keeps
+its reload state on the player, so its bots never see `reloading`), `rpg_cActiveRockets`,
 `plr_iPowerups` (Ricochet), `eagle_iLaserActive` (OP4), the DMC `m_iQuake*` fields, all TFC fields, the
 CS and DoD player fields (`m_iTeam`, `m_iJoiningState`, `m_iMenu`, `m_signals`, `m_iFOV`,
 `m_flAccuracy`...), and the `CFuncTank` controller fields (DoD runs `noTank`).

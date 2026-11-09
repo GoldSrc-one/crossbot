@@ -1,0 +1,134 @@
+{
+	"profile": "pvk",
+	"name": "PvK",
+	"itemSlots": 6,
+	"absoluteTimers": true,
+	"melee": [2, 1, 3, 4, 5, 6, 15, 16, 17, 18, 20, 27],
+	"preferred": ["item_healthkit", "item_platemail", "item_chainmail", "item_leather"],
+	"weapons": {
+		"weapon_dagger": {
+			"id": 1,
+			"clipSize": -1,
+			"value": 0.1,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 48 }
+		},
+		"weapon_sword": {
+			"id": 2,
+			"clipSize": -1,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 64 }
+		},
+		"weapon_viksword": {
+			"id": 3,
+			"clipSize": -1,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 64 }
+		},
+		"weapon_cutlass": {
+			"id": 4,
+			"clipSize": -1,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 64 }
+		},
+		"weapon_mace": {
+			"id": 5,
+			"clipSize": -1,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 64 }
+		},
+		"weapon_axes": {
+			"id": 6,
+			"clipSize": -1,
+			"value": 0.25,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 64 }
+		},
+		"weapon_twosword": {
+			"id": 15,
+			"clipSize": -1,
+			"value": 0.3,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 72 }
+		},
+		"weapon_bigaxe": {
+			"id": 16,
+			"clipSize": -1,
+			"value": 0.3,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 72 }
+		},
+		"weapon_hammer": {
+			"id": 17,
+			"clipSize": -1,
+			"value": 0.3,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 72 }
+		},
+		"weapon_spear": {
+			"id": 18,
+			"clipSize": -1,
+			"value": 0.3,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 80 }
+		},
+		"weapon_flail": {
+			"id": 20,
+			"clipSize": -1,
+			"value": 0.3,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 72 }
+		},
+		"weapon_fists": {
+			"id": 27,
+			"clipSize": -1,
+			"value": 0.05,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "range": 40 }
+		},
+		"weapon_flintlock": {
+			"id": 7,
+			"clipSize": 6,
+			"value": 0.2,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "range": 1024, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_pistol" }
+		},
+		"weapon_musketoon": {
+			"id": 8,
+			"clipSize": 1,
+			"value": 0.3,
+			"rangeClass": "close",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "range": 768, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_musketoon" }
+		},
+		"weapon_markmusket": {
+			"id": 12,
+			"clipSize": 1,
+			"value": 0.35,
+			"rangeClass": "long",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1, "quirks": ["nounderwater"] },
+			"ammoEntity": { "clip": "ammo_markmusket" }
+		},
+		"weapon_crossbow": {
+			"id": 9,
+			"clipSize": 1,
+			"value": 0.3,
+			"rangeClass": "long",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1 },
+			"ammoEntity": { "clip": "ammo_crossbow" }
+		},
+		"weapon_longbow": {
+			"id": 14,
+			"clipSize": 1,
+			"value": 0.3,
+			"rangeClass": "long",
+			"primary": { "fire": "hold", "aim": "target", "ammo": "clip", "ammoPerShot": 1 },
+			"ammoEntity": { "clip": "ammo_longbow" }
+		}
+	}
+}

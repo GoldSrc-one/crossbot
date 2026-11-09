@@ -173,7 +173,7 @@ struct MapOffsets
 	int tfc_increaseTeam;
 };
 
-extern GameOffsets g_offsets;
+extern const GameOffsets *g_offsets;
 
 namespace GameData
 {

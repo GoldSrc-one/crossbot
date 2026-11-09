@@ -9,11 +9,15 @@
 namespace
 {
 	constexpr size_t kSlots = 256;
+	constexpr size_t kNameLen = 64;
 
+	// Keyed by the name pointer; the copy verifies it, since a pointer can be reused for another
+	// name. A miss is cached too (cvar == nullptr): the engine scans every cvar to find nothing.
 	struct Slot
 	{
 		const char *key = nullptr;
 		cvar_t *cvar = nullptr;
+		char name[kNameLen];
 	};
 
 	Slot g_slots[kSlots];
@@ -21,6 +25,18 @@ namespace
 	size_t Hash(const char *name)
 	{
 		return (reinterpret_cast<uintptr_t>(name) >> 2) & (kSlots - 1);
+	}
+
+	cvar_t *Fill(Slot &slot, const char *name)
+	{
+		cvar_t *cvar = g_engfuncs.pfnCVarGetPointer(name);
+		if (strlen(name) < kNameLen)
+		{
+			slot.key = name;
+			slot.cvar = cvar;
+			strcpy(slot.name, name);
+		}
+		return cvar;
 	}
 }
 
@@ -34,19 +50,17 @@ cvar_t *CBotCvar(const char *name)
 	{
 		Slot &slot = g_slots[(h + probe) & (kSlots - 1)];
 		if (slot.key == name)
-			return strcmp(slot.cvar->name, name) == 0 ? slot.cvar : g_engfuncs.pfnCVarGetPointer(name);
+			return strcmp(slot.name, name) == 0 ? slot.cvar : Fill(slot, name);
 		if (!slot.key)
-		{
-			cvar_t *cvar = g_engfuncs.pfnCVarGetPointer(name);
-			if (cvar)
-			{
-				slot.key = name;
-				slot.cvar = cvar;
-			}
-			return cvar;
-		}
+			return Fill(slot, name);
 	}
 	return g_engfuncs.pfnCVarGetPointer(name);
+}
+
+void CBotCvarReset()
+{
+	for (Slot &slot : g_slots)
+		slot.key = nullptr;
 }
 
 float CBotCvarFloat(const char *name)

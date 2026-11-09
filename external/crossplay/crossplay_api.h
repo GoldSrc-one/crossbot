@@ -16,6 +16,8 @@
 #define CROSSPLAY_NAMESPACE
 #endif
 
+struct edict_s;
+
 extern "C" CROSSPLAY_NAMESPACE {
 	const int maxGameDlls = 8;
 	CROSSPLAY_API extern int gNumGameDlls;
@@ -25,4 +27,6 @@ extern "C" CROSSPLAY_NAMESPACE {
 	CROSSPLAY_API extern CBaseEntity* gEntityObjects[maxGameDlls][MAX_EDICTS];
 
 	CROSSPLAY_API void GameContext(int iGameDll, void (*callback)(void* callbackContext), void* callbackContext);
+	//switches only pEdict's private data; the callback must not reach game code that touches other entities
+	CROSSPLAY_API void GameContextSingle(int iGameDll, struct edict_s* pEdict, void (*callback)(void* callbackContext), void* callbackContext);
 }

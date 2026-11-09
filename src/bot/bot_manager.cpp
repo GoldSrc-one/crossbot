@@ -108,6 +108,38 @@ namespace
 
 	using XPlay::ScopedGame;
 
+	bool AnyBotIn(int iGame)
+	{
+		for (const auto &bot : g_bots)
+		{
+			if (bot.inUse && bot.gameDll == iGame)
+				return true;
+		}
+		return false;
+	}
+
+	// Visits in-use bots grouped by game with that game entered, so the game switches once per
+	// game instead of once per bot.
+	template <typename F>
+	void ForBotsByGame(F &&fn)
+	{
+		for (int g = 0; g < XPlay::NumGames(); ++g)
+		{
+			if (!AnyBotIn(g))
+				continue;
+
+			ScopedGame ctx(g);
+			if (!g_pGameProfile)
+				continue;
+
+			for (auto &bot : g_bots)
+			{
+				if (bot.inUse && bot.gameDll == g)
+					fn(bot);
+			}
+		}
+	}
+
 	bool TouchDebugEnabled()
 	{
 #if BOT_VLOG_ON
@@ -451,7 +483,7 @@ void StartFrame()
 	{
 		int mapOwner = XPlay::MapOwner();
 		XPlay::EnterGame(mapOwner);
-		XPlay::InGame(mapOwner, [] { BotSense::RefreshMonsters(); BotSense::RefreshAllies(); });
+		XPlay::InGameSingle(mapOwner, INDEXENT(0), [] { BotSense::RefreshMonsters(); BotSense::RefreshAllies(); });
 	}
 
 	if (anyBot)
@@ -472,17 +504,28 @@ void StartFrame()
 	}
 
 	BotHitch::Section(BotHitch::SECTION_BOTS);
-	for (auto &bot : g_bots)
+	// one full context per game, not per bot: ThinkOneBot runs RunPlayerMove and client commands,
+	// which need every edict switched
+	for (int g = 0; g < XPlay::NumGames(); ++g)
 	{
-		if (!bot.inUse)
+		if (!AnyBotIn(g))
 			continue;
 
-		XPlay::EnterGame(bot.gameDll);
+		XPlay::EnterGame(g);
 		if (!g_pGameProfile)
 			continue;
 
-		XPlay::InGame(bot.gameDll, [&bot] { ThinkOneBot(bot); });
-		BotHitch::BotDone(bot.name);
+		XPlay::InGame(g, [g] {
+			for (auto &bot : g_bots)
+			{
+				if (!bot.inUse || bot.gameDll != g)
+					continue;
+
+				XPlay::EnterGame(g);
+				ThinkOneBot(bot);
+				BotHitch::BotDone(bot.name);
+			}
+		});
 	}
 
 	XPlay::LeaveGame();
@@ -533,7 +576,7 @@ void Touch(edict_t *pentTouched, edict_t *pentOther)
 
 	bool debug = TouchDebugEnabled();
 
-	XPlay::InGame(bot->gameDll, [&] {
+	XPlay::InGameSingle(bot->gameDll, bot->pEdict, [&] {
 		if (debug)
 			DumpTouch(*bot, hit);
 		BotItems::OnTouch(*bot, hit);
@@ -859,7 +902,7 @@ void PrintMonsters()
 {
 	int mapOwner = XPlay::MapOwner();
 	ScopedGame ctx(mapOwner);
-	XPlay::InGame(mapOwner, [] { BotSense::RefreshMonsters(); });
+	XPlay::InGameSingle(mapOwner, INDEXENT(0), [] { BotSense::RefreshMonsters(); });
 
 	int count = 0;
 	for (int i = 1; i < gpGlobals->maxEntities; ++i)
@@ -927,7 +970,7 @@ void PrintMonsters()
 	char summary[160];
 	snprintf(summary, sizeof(summary),
 		"CrossBot: %d monster edict(s), %d in the sense list, mon_hEnemy offset %d\n",
-		count, BotSense::MonsterCount(), g_offsets.mon_hEnemy);
+		count, BotSense::MonsterCount(), g_offsets->mon_hEnemy);
 	SERVER_PRINT(summary);
 
 	BotSight::Print();
@@ -1403,19 +1446,14 @@ void OnSound(edict_t *src, int channel, const char *sample, float volume, float 
 	bool hear = BotSense::Enabled();
 	Vector pos = hear ? BotSense::EntitySoundOrigin(src) : src->v.origin;
 
-	for (auto &bot : g_bots)
-	{
-		if (!bot.inUse || bot.pEdict == src)
-			continue;
-
-		ScopedGame ctx(bot.gameDll);
-		if (!g_pGameProfile)
-			continue;
+	ForBotsByGame([&](CBot &bot) {
+		if (bot.pEdict == src)
+			return;
 
 		g_pGameProfile->NoteSound(src, sample);
 		if (hear)
-			XPlay::InGame(bot.gameDll, [&] { BotSense::Hear(bot, src, pos, volume, attenuation); });
-	}
+			XPlay::InGameSingle(bot.gameDll, bot.pEdict, [&] { BotSense::Hear(bot, src, pos, volume, attenuation); });
+	});
 }
 
 void OnEvent(int flags, const edict_t *pInvoker)
@@ -1427,17 +1465,10 @@ void OnEvent(int flags, const edict_t *pInvoker)
 	if (!CBotIsLivePlayer(pInvoker))
 		return;
 
-	for (auto &bot : g_bots)
-	{
-		if (!bot.inUse || bot.pEdict == pInvoker)
-			continue;
-
-		ScopedGame ctx(bot.gameDll);
-		if (!g_pGameProfile)
-			continue;
-
-		XPlay::InGame(bot.gameDll, [&] { BotSense::Notice(bot, pInvoker); });
-	}
+	ForBotsByGame([&](CBot &bot) {
+		if (bot.pEdict != pInvoker)
+			XPlay::InGameSingle(bot.gameDll, bot.pEdict, [&] { BotSense::Notice(bot, pInvoker); });
+	});
 }
 
 void PrintNavStatus()

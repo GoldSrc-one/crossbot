@@ -15,7 +15,8 @@
 #include "crossplay.h"
 #include "gamedata.h"
 
-GameOffsets g_offsets;
+static const GameOffsets g_noOffsets = {};
+const GameOffsets *g_offsets = &g_noOffsets;
 
 namespace
 {
@@ -93,9 +94,9 @@ const Request kRequests[] = {
 	{ "CBasePlayerItem",   "m_iId",                   CB_OFF(item_iId) },
 
 	{ "CBasePlayerWeapon", "m_iClip",                 CB_OFF(wpn_iClip) },
-	{ "CBasePlayerWeapon", "m_iPrimaryAmmoType",      CB_OFF(wpn_iPrimaryAmmoType) },
-	{ "CBasePlayerWeapon", "m_iSecondaryAmmoType",    CB_OFF(wpn_iSecondaryAmmoType) },
-	{ "CBasePlayerWeapon", "m_fInReload",             CB_OFF(wpn_fInReload) },
+	{ "CBasePlayerWeapon", "m_iPrimaryAmmoType",      CB_OFF(wpn_iPrimaryAmmoType), true },
+	{ "CBasePlayerWeapon", "m_iSecondaryAmmoType",    CB_OFF(wpn_iSecondaryAmmoType), true },
+	{ "CBasePlayerWeapon", "m_fInReload",             CB_OFF(wpn_fInReload), true },
 	{ "CBasePlayerWeapon", "m_flNextPrimaryAttack",   CB_OFF(wpn_flNextPrimaryAttack) },
 	{ "CBasePlayerWeapon", "m_flNextSecondaryAttack", CB_OFF(wpn_flNextSecondaryAttack) },
 	{ "CBasePlayerWeapon", "m_flTimeWeaponIdle",      CB_OFF(wpn_flTimeWeaponIdle) },
@@ -112,8 +113,8 @@ const Request kRequests[] = {
 	{ "CBaseMonster",      "m_hEnemy",                CB_OFF(mon_hEnemy) },
 
 	{ "CBasePlayer",       "m_pActiveItem",           CB_OFF(plr_pActiveItem) },
-	{ "CBasePlayer",       "m_rgpPlayerItems",        CB_OFF(plr_rgpPlayerItems) },
-	{ "CBasePlayer",       "m_rgAmmo",                CB_OFF(plr_rgAmmo) },
+	{ "CBasePlayer",       "m_rgpPlayerItems",        CB_OFF(plr_rgpPlayerItems), true },
+	{ "CBasePlayer",       "m_rgAmmo",                CB_OFF(plr_rgAmmo), true },
 	{ "CBasePlayer",       "m_pTank",                 CB_OFF(plr_pTank) },
 	{ "CBasePlayer",       "m_iPowerups",             CB_OFF(plr_iPowerups), true },
 	{ "CBasePlayer",       "m_iQuakeItems",           CB_OFF(plr_iQuakeItems), true },
@@ -423,7 +424,7 @@ void Activate(int iGame)
 	if (iGame < 0 || iGame >= XPlay::kMaxGames)
 		return;
 
-	g_offsets = g_gameOffsets[iGame];
+	g_offsets = &g_gameOffsets[iGame];
 }
 
 bool Loaded(int iGame)
@@ -459,8 +460,6 @@ void LoadAll()
 		GameDataPath(gamedir, path, sizeof(path));
 
 		const char *why = LoadOne(path, kRequests, kRequestCount, &g_gameOffsets[iGame]);
-		if (!why && g_gameOffsets[iGame].pev != 4)
-			why = Why("CBaseEntity::pev is at %d, but the plugin assumes 4", g_gameOffsets[iGame].pev);
 		if (why)
 		{
 			snprintf(msg, sizeof(msg), "CrossBot: no gamedata for '%s' -- %s (%s).\n", gamedir, why, path);

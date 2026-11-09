@@ -251,7 +251,7 @@ void ReadCs()
 
 	ForEach("weaponbox", [&](edict_t *ent) {
 		if (!Gone(ent) && Flag(ent, g_off.cs_boxIsBomb))
-			AddPayload(ent, kCsC4, 0, t, ct);
+			AddPayload(ent, kCsC4, 0, t, ct).ownerOnly = true;
 	});
 
 	ForEach("grenade", [&](edict_t *ent) {
@@ -705,6 +705,15 @@ void Refresh(bool force)
 const Tables &Get()
 {
 	return g_tables;
+}
+
+bool Takes(const edict_t *player, const Payload &payload)
+{
+	if (payload.shared)
+		return true;
+	if (CBotCvarFloat("crossbot_carry") == 0.f)
+		return false;
+	return !payload.ownerOnly || XPlay::OwnerOf(player) == g_owner;
 }
 
 const Sandbag *FindSandbag(int entIndex)

@@ -63,4 +63,18 @@ inline void InGame(int iGame, F &&fn)
 	RunInGame(iGame, [](void *ctx) { (*static_cast<Fn *>(ctx))(); }, pfn);
 }
 
+// Switches only ent's private data, so it is far cheaper than InGame. fn must not run game code
+// that reaches other entities (RunPlayerMove, client commands, ...); crossplay's debug build asserts
+// when such code re-enters through crossplay.
+void RunInGameSingle(int iGame, edict_t *ent, void (*callback)(void *context), void *context);
+
+template <typename F>
+inline void InGameSingle(int iGame, edict_t *ent, F &&fn)
+{
+	using Fn = typename std::remove_reference<F>::type;
+
+	Fn *pfn = &fn;
+	RunInGameSingle(iGame, ent, [](void *ctx) { (*static_cast<Fn *>(ctx))(); }, pfn);
+}
+
 }
