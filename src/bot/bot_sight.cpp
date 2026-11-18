@@ -26,6 +26,7 @@
 #include "bot_sight.h"
 #include "../game/cvars.h"
 #include "bot_perf.h"
+#include "bot_smoke.h"
 #include "../game/crossplay.h"
 #include "../game/ent_handle.h"
 #include "../nav/sight_coverage.h"
@@ -606,6 +607,16 @@ float BotSight::Clarity(const Vector &from, const Vector &to, int monsters, edic
 
 		start = tr.vecEndPos;
 		pass = tr.pHit;
+	}
+
+	float smoke = BotSmoke::Clarity(from, to);
+	if (smoke < 1.f)
+	{
+		if (covered)
+			*covered = true;
+		clarity *= smoke;
+		if (clarity <= 0.f)
+			return 0.f;
 	}
 
 	if (!coverage)

@@ -12,6 +12,7 @@
 #include "../bot/bot_items.h"
 #include "../bot/bot_manager.h"
 #include "../bot/bot_sight.h"
+#include "../bot/bot_smoke.h"
 #include "../bot/bot_move_nav.h"
 #include "../bot/bot_strategic.h"
 #include "../bot/bot_weapons.h"
@@ -248,6 +249,11 @@ namespace
 	void Cmd_CrossBotMonsters()
 	{
 		BotManager::PrintMonsters();
+	}
+
+	void Cmd_CrossBotSmoke()
+	{
+		BotSmoke::Print();
 	}
 
 	void Cmd_CrossBotSight()
@@ -1358,6 +1364,7 @@ void Register()
 	ADD_SERVER_COMMAND("crossbot_aim_status", Cmd_CrossBotAimStatus);
 	ADD_SERVER_COMMAND("crossbot_sense_status", Cmd_CrossBotSenseStatus);
 	ADD_SERVER_COMMAND("crossbot_monsters", Cmd_CrossBotMonsters);
+	ADD_SERVER_COMMAND("crossbot_smoke", Cmd_CrossBotSmoke);
 	ADD_SERVER_COMMAND("crossbot_sight", Cmd_CrossBotSight);
 	ADD_SERVER_COMMAND("crossbot_difficulty_status", Cmd_CrossBotDifficultyStatus);
 	ADD_SERVER_COMMAND("crossbot_vantage_status", Cmd_CrossBotVantageStatus);

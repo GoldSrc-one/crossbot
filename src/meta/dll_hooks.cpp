@@ -266,6 +266,12 @@ cvar_t g_fireCvar = {
 	FCVAR_SERVER
 };
 
+cvar_t g_freezeCvar = {
+	"crossbot_freeze",
+	"0",
+	FCVAR_SERVER
+};
+
 cvar_t g_vantageCvar = {
 	"crossbot_vantage",
 	"1",
@@ -428,6 +434,7 @@ void GameDLLInit()
 	g_engfuncs.pfnCvar_RegisterVariable(&g_senseDecayCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_coverageCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_fireCvar);
+	g_engfuncs.pfnCvar_RegisterVariable(&g_freezeCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_vantageCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_carefulCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_revengeCvar);

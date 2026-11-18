@@ -692,10 +692,7 @@ namespace
 		MAKE_VECTORS(pEdict->v.v_angle);
 		Vector forward = gpGlobals->v_forward;
 
-		float fov = pEdict->v.fov;
-		if (fov <= 0.f)
-			fov = kViewCone;
-		float minDot = cosf(fov * 0.5f * kPiF / 180.f);
+		float minDot = BotSense::ViewCos(pEdict);
 
 		edict_t *incumbent = Incumbent(bot);
 		bool incumbentSeen = false;
@@ -1056,6 +1053,14 @@ bool BotSense::VantageEnabled()
 {
 	cvar_t *cvar = CBotCvar("crossbot_vantage");
 	return cvar && cvar->value != 0.f;
+}
+
+float BotSense::ViewCos(const edict_t *pEdict)
+{
+	float fov = pEdict->v.fov;
+	if (fov <= 0.f)
+		fov = kViewCone;
+	return cosf(fov * 0.5f * kPiF / 180.f);
 }
 
 float BotSense::ConeWeight(const Nav::VantageBlend &blend, const Vector &dir)

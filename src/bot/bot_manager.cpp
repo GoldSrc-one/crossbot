@@ -21,6 +21,7 @@
 #include "bot_perf.h"
 #include "bot_sense.h"
 #include "bot_sight.h"
+#include "bot_smoke.h"
 #include "bot_timing.h"
 #include "bot_weapons.h"
 #include "../brain/brain_feed.h"
@@ -233,6 +234,7 @@ void ServerDeactivate()
 	BotSense::ResetBoneCache();
 	BotSense::ForgetLight();
 	BotSight::Clear();
+	BotSmoke::Clear();
 	Bot_ResetAirmoveCache();
 	BotFun::ResetMap();
 
@@ -1004,13 +1006,19 @@ void PrintTeamsStatus()
 			}
 		});
 
+		// stuck: the player's hull starts inside the world, other players don't count
+		TraceResult tr;
+		g_engfuncs.pfnTraceHull(ent->v.origin, ent->v.origin, ignore_monsters,
+			(ent->v.flags & FL_DUCKING) ? 3 : 1, ent, &tr); // head_hull : human_hull
+
 		char line[512];
 		int written = snprintf(line, sizeof(line),
 			"CrossBot: player #%d %s game=%s team=%d bot=%d hp=%.0f deadflag=%d movetype=%d iuser1=%d "
-			"origin=(%.0f,%.0f,%.0f) spawn=%s/%.0f/team%d",
+			"origin=(%.0f,%.0f,%.0f) spawn=%s/%.0f/team%d solid=%d stuck=%d",
 			i, CBotPlayerNameOf(ent), XPlay::GameDir(XPlay::OwnerOf(ent)), Teams::TeamOf(ent),
 			FindBot(ent) ? 1 : 0, ent->v.health, ent->v.deadflag, ent->v.movetype, ent->v.iuser1,
-			ent->v.origin.x, ent->v.origin.y, ent->v.origin.z, spawn, spawnDist, spawnTeam);
+			ent->v.origin.x, ent->v.origin.y, ent->v.origin.z, spawn, spawnDist, spawnTeam,
+			ent->v.solid, (tr.fStartSolid || tr.fAllSolid) ? 1 : 0);
 
 		for (auto &bot : g_bots)
 		{
@@ -1442,6 +1450,8 @@ void OnSound(edict_t *src, int channel, const char *sample, float volume, float 
 		return;
 	if (sample && strcmp(sample, "common/null.wav") == 0)
 		return;
+
+	BotSmoke::OnSound(src, sample);
 
 	bool hear = BotSense::Enabled();
 	Vector pos = hear ? BotSense::EntitySoundOrigin(src) : src->v.origin;

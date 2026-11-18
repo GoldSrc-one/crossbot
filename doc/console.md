@@ -288,7 +288,10 @@ shooting, live clip and ammo. See `doc/combat.md`, `bot_fire.cpp`.
 - `crossbot_sight <x1> <y1> <z1> <x2> <y2> <z2>` — one sightline: the plain traceline's fraction and what
   it hit, then `BotSight::Clarity` for the same segment, `covered` when a see-through or see-blocking
   model took part. Flip `crossbot_coverage` around it for an A/B (`doc/perception.md`, "What the bot sees
-  through").
+  through"). A smoke cloud on the segment lowers the clarity and sets `covered`.
+- `crossbot_smoke` — the smoke clouds `BotSmoke` tracks: centre, age since detonation, `live` while the
+  grenade entity exists or `fading` during the linger, and the density scale (`doc/perception.md`,
+  "Smoke").
 - `crossbot_cmd <bot> <client command...>` — run a client command as the bot through `FakeCmd`, exactly
   what a profile's join code sends. How a new mod's join sequence is found before it is coded
   (PvK's `jointeam`/`classchange`/`menuselect`, Firearms' `loadpreconfig`). Bot names include the
@@ -383,6 +386,9 @@ Each one turns a whole feature off, so a run can tell "this feature is wrong" fr
 - `crossbot_fire` — whether bots shoot. Default 1. Off also stops weapon switching and the out-of-combat
   reload, the same decision made without a target. Inert without `crossbot_sense`, and in the nav sweep
   either way, since a lone bot never acquires a target (`doc/combat.md`, `bot_fire.cpp`).
+- `crossbot_freeze` — 1 makes every bot send an empty move: it stands still and never presses a button,
+  while gravity and the game's join/respawn moves still run. Default 0. `crossplay\scripts\test_spawn.ps1`
+  sets it to read where each bot spawned.
 - `crossbot_grenade` — whether bots prime and throw off-hand grenades (TFC). Default 1.
 - `crossbot_deploy` — whether bots place tripmines and satchels. Default 1. **The nav sweep sets 0**: a
   mine changes every route through the doorway it blocks, and the per-map waypoint diffs need repeatable

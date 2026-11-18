@@ -147,6 +147,8 @@ bool VantageEnabled();
 
 float ConeWeight(const Nav::VantageBlend &blend, const Vector &dir);
 
+float ViewCos(const edict_t *pEdict);
+
 bool Enabled();
 
 float Decay();

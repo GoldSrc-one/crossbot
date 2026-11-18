@@ -88,7 +88,8 @@ IGameProfile *GameProfile_Detect(const char *gamedir)
 		profiles[key] = std::move(made);
 	}
 
-	if (profile->config.deathmatchOnly && !gpGlobals->deathmatch_)
+	// coop runs the map with deathmatch 0 but the players get the multiplayer rules
+	if (profile->config.deathmatchOnly && !gpGlobals->deathmatch_ && !gpGlobals->coop_)
 	{
 		Complain(gamedir, "needs deathmatch 1");
 		return nullptr;

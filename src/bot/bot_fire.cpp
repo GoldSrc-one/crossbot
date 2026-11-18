@@ -17,6 +17,7 @@
 #include "bot_gauss.h"
 #include "bot_grenade.h"
 #include "bot_sense.h"
+#include "bot_smoke.h"
 #include "bot_weapons.h"
 #include "../game/game_profile.h"
 #include "../game/give_item.h"
@@ -46,6 +47,7 @@ namespace
 	constexpr float kEquipInterval = 0.5f;
 
 	constexpr float kMaxFlightTime = 1.5f;
+	constexpr float kGoalSightLift = 36.f;
 
 	constexpr int kLeadPasses = 4;
 
@@ -1551,8 +1553,15 @@ enum Pass
 	PASS_MELEE,
 	PASS_REACH,
 	PASS_THROWN,
+	PASS_SMOKE,
+	PASS_HEARD,
 	PASS_LAST,
 };
+
+static bool IsSmoke(int id)
+{
+	return id != 0 && g_pGameProfile && g_pGameProfile->AmbushWeapon(AMBUSH_SMOKE) == id;
+}
 
 static bool IsMeleeId(int id)
 {
@@ -1585,6 +1594,14 @@ static bool ChoiceEligible(const CBot &bot, const Choice &choice, Pass pass, flo
 	case PASS_LAST:
 		return id != 0 && id == last;
 	case PASS_THROWN:
+		break;
+	case PASS_SMOKE:
+		if (!IsSmoke(id))
+			return false;
+		break;
+	case PASS_HEARD:
+		if (IsSmoke(id))
+			return false;
 		break;
 	}
 
@@ -2021,6 +2038,29 @@ static bool IdleCharge(CBot &bot, const BotWeapon *active)
 	return true;
 }
 
+static bool SmokeNearGoal(CBot &bot, const BotWeapon &w, const Vector &eye)
+{
+	const BotGoal::State &goal = bot.goal;
+	if (!goal.active || goal.target.tier < BotGoal::GOAL_STRATEGIC)
+		return false;
+
+	const WeaponSpec *spec = g_pGameProfile->GetWeaponSpec(w.id);
+	if (!spec)
+		return false;
+
+	const Vector &point = goal.target.point;
+	if (!ModeUsable(bot, w, spec->primary, (point - eye).Length(), point.z - eye.z, false))
+		return false;
+
+	MAKE_VECTORS(bot.pEdict->v.v_angle);
+	if (BotSmoke::AnyInView(eye, gpGlobals->v_forward, BotSense::ViewCos(bot.pEdict)))
+		return false;
+
+	TraceResult tr;
+	TRACE_LINE(eye, point + Vector(0.f, 0.f, kGoalSightLift), ignore_monsters, bot.pEdict, &tr);
+	return tr.flFraction >= 1.f;
+}
+
 static bool HeardThrow(CBot &bot, const BotWeapon *active, bool holding)
 {
 	State &fire = bot.fire;
@@ -2055,7 +2095,11 @@ static bool HeardThrow(CBot &bot, const BotWeapon *active, bool holding)
 	fire.friendCloser = FriendCloser(bot.pEdict, point);
 	bool triedBoth = false;
 
-	if (active && IsAmbushWeapon(active->id) && active->id != g_pGameProfile->AmbushWeapon(AMBUSH_GRAPPLE))
+	bool inHand = active && IsAmbushWeapon(active->id) && active->id != g_pGameProfile->AmbushWeapon(AMBUSH_GRAPPLE);
+	if (inHand && !holding && IsSmoke(active->id) && !SmokeNearGoal(bot, *active, eye))
+		inHand = false;
+
+	if (inHand)
 	{
 		if (TryKeep(bot, *active, point, vel, eye, dist, rise, holding, true, triedBoth))
 		{
@@ -2070,7 +2114,11 @@ static bool HeardThrow(CBot &bot, const BotWeapon *active, bool holding)
 	{
 		Choice choices[kMaxChoices];
 		int count = BuildChoices(bot, true, true, dist, rise, 0, choices, kMaxChoices);
-		int pick = PickBest(bot, choices, count, PASS_THROWN, dist);
+		int pick = PickBest(bot, choices, count, PASS_SMOKE, dist);
+		if (pick >= 0 && !SmokeNearGoal(bot, bot.inventory.weapons[choices[pick].index], eye))
+			pick = -1;
+		if (pick < 0)
+			pick = PickBest(bot, choices, count, PASS_HEARD, dist);
 		if (pick >= 0 && TryKeep(bot, bot.inventory.weapons[choices[pick].index], point, vel, eye, dist,
 			rise, false, true, triedBoth) && SelectWeapon(bot, choices[pick], "heard", &point, vel, true))
 			return true;

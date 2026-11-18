@@ -377,6 +377,15 @@ void Bot_RunPlayerMove(CBot &bot, const Vector &angles, float fmove, float smove
 	edict_t *pEdict = bot.pEdict;
 	byte msec = Bot_FrameMsec();
 
+	// a frozen bot stands still and holds fire, its physics still run
+	if (CBotCvarFloat("crossbot_freeze") != 0.f)
+	{
+		BotTiming::BeginMove(pEdict, msec);
+		g_engfuncs.pfnRunPlayerMove(pEdict, pEdict->v.v_angle, 0.f, 0.f, 0.f, 0, 0, msec);
+		BotTiming::EndMove(pEdict);
+		return;
+	}
+
 	unsigned short fireButtons = BotFire::Buttons(bot, bot.aim.perceived);
 	if ((buttons & IN_USE) != 0)
 		fireButtons &= ~IN_RELOAD;

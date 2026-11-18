@@ -146,7 +146,9 @@ Each carries the actor's name, userid, team, game, alive/dead, and whether it is
   random player every round, and it must not wake the brain.
 - **DoD voice** is a playback event (`events/misc/usvoice.sc`, `gervoice.sc`) with the command in
   `iparam1` (1..27, the order of `s_VoiceCommands`, confirmed live for five of them). CrossPlay rewrites
-  event indices per game, so they are learned from a `pfnPrecacheEvent` post hook. **Hand signals**
+  event indices per game, so they are learned from a `pfnPrecacheEvent` post hook; that hook and
+  `pfnPlaybackEvent` see the same server index (valve+dod on dod_anzio: 47/48 at precache, 48 on
+  `voice_hold` and `voice_gogogo`). **Hand signals**
   are the `HandSignal` user message (sender, signal).
 - **Humans.** The game's spawn code clears `FL_FAKECLIENT`, so "is a bot" is: a CrossBot bot, or the
   engine's `BOT` auth id.

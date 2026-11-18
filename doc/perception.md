@@ -831,6 +831,30 @@ coverage off). Mean clarity with coverage on:
 A 180-unit bush hides nearly everything, a fern is dense at the base and open in the fronds, and an
 alpha-tested foliage brush lets about a third through.
 
+### Smoke
+
+A CS smoke cloud is drawn only by clients (CrossPlay draws it for every game's clients), so the server
+knows nothing of it; `BotSmoke` (`bot_smoke.cpp`) rebuilds it, and `BotSight::Clarity` multiplies it in,
+so every bot of every game is blinded by it wherever it *looks*. Hearing and fire traces ignore it.
+
+- **Detected from the sound, not the event.** `SG_Detonate` emits `weapons/sg_explode.wav` from the
+  grenade edict (`BotManager::OnSound` forwards it), which hands over the entity whose life is the
+  cloud's. The `createsmoke.sc` playback carries the position but a null invoker, so no entity.
+- **A cloud lives with its grenade.** The centre is the edict's origin at detonation; the cloud is full
+  while the edict exists (about 21 s of puffs, then `SG_Smoke` removes it) and fades linearly over
+  `kLinger` = 4 s after (CSBot's `smokeLingerTime`). A centre in water is skipped: the grenade makes
+  bubbles there. Sixteen slots, the oldest overwritten.
+- **Fuzzy by chord length.** Per cloud, the length of the segment inside a sphere of `kRadius` = 200 (the
+  drawn cloud: CrossPlay's puffs sit up to 110 out and are 232 wide), scaled by the fade, summed over all
+  clouds; clarity is `1 - smoked / kOpaque`, floored at 0. `kOpaque` = 330 is the chord 110 off-centre,
+  which is CSBot's binary blocking core (`IsLineBlockedBySmoke`: R 115, blocked past 0.7 R, so about 108
+  off-centre). Clarity is 0 through the core, about 0.2 at 150 off-centre, 0.4 at 175, 1 at 200.
+- **Linear so it reaches 0.** A held target stays held while clarity is above 0, so an `exp` falloff would
+  never drop a held enemy behind smoke.
+- **No special case inside.** From the centre every line out has at least 200 of chord, so a bot in the
+  cloud sees little beyond it, and two players close together inside still see each other dimly.
+- **Costs one `sqrt` per live cloud per `Clarity` call**, negligible next to the trace.
+
 ### The bone cache and when it flushes
 
 `g_boneSets` is a file-static array of 64 entries (`kMaxBoneSets`), map-scoped, not per bot; the table is

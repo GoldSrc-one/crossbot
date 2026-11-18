@@ -916,7 +916,25 @@ Caltrops are `OFFHAND_SCARED` and never reach the attack path.
 
 **CS flash and smoke are throwable.** They copy the HE grenade's arc with ReGameDLL's gravity 0.5 (HE
 is 0.55, same speed), splash 350, as `AMBUSH_FLASH`/`AMBUSH_SMOKE`. Value 0, so selection only picks
-them with no gun. 350 is a harm radius, not the flash radius, and doubles as the minimum throw range.
+them with no gun. 350 is a harm radius, not the flash radius, and doubles as the minimum throw range,
+which keeps the bot outside its own smoke (`doc/perception.md`, "Smoke").
+
+**A heard smoke is for the goal.** In combat the smoke is an ordinary grenade. Heard, `HeardThrow` tries
+`PASS_SMOKE` first and takes it only if `SmokeNearGoal`; otherwise `PASS_HEARD` (every thrown ambush
+weapon but the smoke), so away from the goal a heard throw never uses it. A smoke already in hand is kept
+on the heard path under the same test. `SmokeNearGoal` needs:
+
+- a strategic or directive goal (`goal.target.tier >= GOAL_STRATEGIC`), so not a gather;
+- the goal point in throwing range: `ModeUsable` toward it, which is 750 x 1.5 s = 1125 on CS plus the
+  uphill veto;
+- no live smoke in view (`BotSmoke::AnyInView`, centre in the `BotSense::ViewCos` cone or within the
+  cloud radius), so a team does not stack clouds;
+- a plain world trace to the goal point lifted 36: "I can see where the goal is", without coverage or
+  smoke.
+
+The target is the predicted heard point and `HarmFavors` still runs on it: the 350 "harm" of a smoke
+only passes when the cloud lands closer to the enemy than to the bot with a clear line to them, which is
+where a smoke is wanted.
 
 ### The shot counters
 
