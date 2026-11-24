@@ -40,6 +40,9 @@ if exist "%CROSSBOT_DEPLOY%\" (
         exit /b 1
     )
 
+    copy /y "%~dp0build-x64\tools\navgen\navgen.exe" "%CROSSBOT_DEPLOY%\navgen.exe" >nul
+    if errorlevel 1 echo build.bat: could not copy navgen.exe -- is navgen running?
+
     if not exist "%CROSSBOT_DEPLOY%\nav\" mkdir "%CROSSBOT_DEPLOY%\nav"
     if not exist "%CROSSBOT_DEPLOY%\trace\" mkdir "%CROSSBOT_DEPLOY%\trace"
 

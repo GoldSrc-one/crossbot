@@ -91,6 +91,10 @@ else()
     target_compile_options(crossbot_mm PRIVATE -m32 -Wall -fno-rtti)
     target_link_options(crossbot_mm PRIVATE -m32 -static-libgcc -static-libstdc++)
     target_compile_definitions(crossbot_mm PRIVATE linux __linux__)
+    if(NOT CROSSBOT_STANDALONE)
+        set(CROSSPLAY_SO ${CROSSPLAY_DIR}/crossplay_i386.so CACHE FILEPATH "crossplay_i386.so to link against")
+        target_link_libraries(crossbot_mm PRIVATE ${CROSSPLAY_SO})
+    endif()
 endif()
 
 if(WIN32)
@@ -156,7 +160,9 @@ if(MSVC)
     target_compile_options(navgen PRIVATE /W3 /Ob2)
     target_compile_definitions(navgen PRIVATE _CRT_SECURE_NO_WARNINGS)
 else()
-    target_compile_options(navgen PRIVATE -Wall)
+    # msvc takes any intrinsic, gcc needs the levels enabled: clipnode_tree uses SSSE3 shuffles, SSE4.1 blends and popcnt
+    # (it checks the cpu before taking that path)
+    target_compile_options(navgen PRIVATE -Wall -msse4.1 -mpopcnt)
 endif()
 
 endif() # CROSSBOT_64BIT

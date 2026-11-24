@@ -9,16 +9,22 @@
 #endif
 
 #ifndef CROSSPLAY_API
+#ifdef _WIN32
 #define CROSSPLAY_API __declspec(dllimport)
 #pragma comment( lib, "crossplay" )
-#define CROSSPLAY_NAMESPACE namespace CrossPlay
 #else
-#define CROSSPLAY_NAMESPACE
+#define CROSSPLAY_API //linux: link against crossplay_i386.so
+#endif
+#define CROSSPLAY_BEGIN namespace CrossPlay { extern "C" {
+#define CROSSPLAY_END } }
+#else
+#define CROSSPLAY_BEGIN extern "C" {
+#define CROSSPLAY_END }
 #endif
 
 struct edict_s;
 
-extern "C" CROSSPLAY_NAMESPACE {
+CROSSPLAY_BEGIN
 	const int maxGameDlls = 8;
 	CROSSPLAY_API extern int gNumGameDlls;
 	CROSSPLAY_API extern char gGameDirs[maxGameDlls][MAX_QPATH];
@@ -29,4 +35,4 @@ extern "C" CROSSPLAY_NAMESPACE {
 	CROSSPLAY_API void GameContext(int iGameDll, void (*callback)(void* callbackContext), void* callbackContext);
 	//switches only pEdict's private data; the callback must not reach game code that touches other entities
 	CROSSPLAY_API void GameContextSingle(int iGameDll, struct edict_s* pEdict, void (*callback)(void* callbackContext), void* callbackContext);
-}
+CROSSPLAY_END

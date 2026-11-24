@@ -27,7 +27,7 @@ bool ReadLump(const std::vector<unsigned char> &data, const lump_t &lump, std::v
 	return true;
 }
 
-bool ValidTree(const BspWorld &world)
+bool ValidTree(BspWorld &world)
 {
 	int nodes = static_cast<int>(world.clipnodes.size());
 	for (const dclipnode_t &node : world.clipnodes)
@@ -37,11 +37,13 @@ bool ValidTree(const BspWorld &world)
 		if (node.children[0] >= nodes || node.children[1] >= nodes)
 			return false;
 	}
-	for (const dmodel_t &model : world.models)
+	for (dmodel_t &model : world.models)
 	{
 		for (int hull = 1; hull < MAX_MAP_HULLS; ++hull)
 		{
-			if (model.headnode[hull] >= nodes)
+			if (model.headnode[hull] == nodes)
+				model.headnode[hull] = CONTENTS_EMPTY;
+			else if (model.headnode[hull] > nodes)
 				return false;
 		}
 	}
@@ -175,15 +177,14 @@ std::shared_ptr<const BspWorld> LoadBspWorld(const char *bspPath)
 	auto world = std::make_shared<BspWorld>();
 	if (!ReadLump(data, header.lumps[LUMP_PLANES], world->planes) ||
 		!ReadLump(data, header.lumps[LUMP_CLIPNODES], world->clipnodes) ||
-		!ReadLump(data, header.lumps[LUMP_MODELS], world->models) ||
-		!ValidTree(*world))
+		!ReadLump(data, header.lumps[LUMP_MODELS], world->models))
 		return nullptr;
 
 	world->checksum = navgen::BspChecksumLumps(
 		world->planes.data(), world->planes.size() * sizeof(dplane_t),
 		world->clipnodes.data(), world->clipnodes.size() * sizeof(dclipnode_t),
 		world->models.data(), world->models.size() * sizeof(dmodel_t));
-	return world;
+	return ValidTree(*world) ? world : nullptr;
 }
 
 void SetSolidAngles(WorldSolid &solid, const Vector &angles)

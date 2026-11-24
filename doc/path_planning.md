@@ -1345,7 +1345,10 @@ is checked by `BuildPathProfile` and executed by `NavFollow::SolveDrive`.
 
 The planner's simulations never call the engine. `Nav::LoadBspWorld` reads the map's planes, clipnodes and
 models (the same read that checksums the BSP against the `.nav`), and `NavMesh::world` keeps them for the map's
-life. `Bot_WorldSnapshot` copies, once per server frame, what an `ignore_monsters` hull trace can hit, following
+life. A model with no clip brushes in hulls 1–3 has `headnode[hull]` equal to the clipnode count (the
+compiler's empty hull: dmc_dm2's and dmc_dm4's `func_water`, fy_nuketown); `ValidTree` turns it into
+`CONTENTS_EMPTY` after the checksum is taken and rejects any index past that. `Bot_WorldSnapshot` copies, once
+per server frame, what an `ignore_monsters` hull trace can hit, following
 `SV_ClipToLinks`: every `SOLID_BSP` entity with a brush model (minus `FL_MONSTERCLIP` brushes and zero-size
 entities), plus `MOVETYPE_PUSHSTEP` solids as boxes, with origin, angles, `absmin`/`absmax`, owner, whether a hit
 counts as an entity (`counts`, the airmove cache's purity rule) and whether `BotBreak::IsTarget` accepts it

@@ -40,6 +40,18 @@ corrupted` box and looks hung until killed. That code is CrossPlay's, so the lim
     why CrossPlay may clamp the result: `doc/games.md`, `player_models.cpp`.
   - The standalone build has one game, so it drops the first argument: `crossbot_add [name] [model|team]`
     (`doc/games.md`, "Standalone build").
+  - With no usable mesh (missing, wrong version, truncated or stale checksum) the add is refused and
+    `Nav::RequestBuild` starts `addons/crossbot/navgen.exe` (deployed by `build.bat`) on the live BSP, at idle
+    priority, writing `nav/<map>.nav`. `StartFrame` polls it once a second, loads the mesh when it exits,
+    and reruns `Objectives::DetectMap` and `BotCamp::AddSandbags`, the two activate-time steps that need the
+    mesh. The add is not queued, because `crossbot_menu.amxx` keeps retrying its quota and a queue would
+    overshoot it, so run the command again. A nonzero exit or a mesh that still won't load marks the map
+    failed for the rest of the session and points at `nav/<map>.navgen.log`. A map change does not kill the job;
+    its `.nav` is just not loaded into another map. Only one job runs at a time, because big maps take minutes
+    and about 1.5 GB (koth_one).
+    navgen runs as a separate x64 process, not linked into the plugin: the 32-bit hlds address space cannot
+    hold that peak, an x86 navgen writes a different `.nav` (`CollectSeams` map order), and a crash
+    would take the server down.
 - `crossbot_nav_goal <x> <y> <z>` — send all bots to a point.
 - `crossbot_revenge_probe <x> <y> <z> <yaw>` — run the revenge sightline scan (`doc/path_planning.md`,
   "Revenge") from that eye and facing against the loaded mesh, printing walk connections, traces and

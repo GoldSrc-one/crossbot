@@ -4,7 +4,15 @@
 #include "nav_math.h"
 
 #include <immintrin.h>
+#if defined(_MSC_VER)
 #include <intrin.h>
+#else
+static inline unsigned char _BitScanForward(unsigned long *index, unsigned long mask)
+{
+	*index = __builtin_ctzl(mask);
+	return mask != 0;
+}
+#endif
 
 namespace navgen
 {
@@ -612,9 +620,13 @@ void SegmentsBlockedBatch(const HullTree &hull, int headnode, const float *start
 		return;
 
 	static const bool hasSimd = [] {
+#if defined(_MSC_VER)
 		int info[4] = {};
 		__cpuid(info, 1);
 		return (info[2] & (1 << 19)) != 0 && (info[2] & (1 << 23)) != 0;
+#else
+		return __builtin_cpu_supports("sse4.1") && __builtin_cpu_supports("popcnt");
+#endif
 	}();
 	if (!hasSimd)
 	{

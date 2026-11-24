@@ -40,7 +40,7 @@ std::unique_ptr<NavMesh> LoadNavFile(const char *mapName)
 	if (!f)
 	{
 		char msg[560];
-		snprintf(msg, sizeof(msg), "CrossBot: no nav file at %s (bots disabled).\n", navPath);
+		snprintf(msg, sizeof(msg), "CrossBot: no nav file at %s (crossbot_add generates it).\n", navPath);
 		SERVER_PRINT(msg);
 		return nullptr;
 	}

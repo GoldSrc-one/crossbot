@@ -470,6 +470,12 @@ void StartFrame()
 	BotTiming::BeginFrame();
 	BotSight::Poll();
 
+	if (Nav::PollBuild())
+	{
+		Objectives::DetectMap();
+		BotCamp::AddSandbags();
+	}
+
 	if (gpGlobals->time >= g_nextBeamRefresh || gpGlobals->time < g_nextBeamRefresh - kBeamRefresh)
 	{
 		BOTPERF_SCOPE(ZONE_BEAMS);
@@ -600,6 +606,7 @@ bool AddBot(int iGame, const char *name, const char *arg)
 	if (!Nav::IsLoaded())
 	{
 		SERVER_PRINT("CrossBot: cannot add bot, no nav mesh loaded for this map.\n");
+		Nav::RequestBuild(STRING(gpGlobals->mapname));
 		return false;
 	}
 

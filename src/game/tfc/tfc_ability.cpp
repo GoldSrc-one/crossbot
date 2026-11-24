@@ -17,6 +17,7 @@
 #include "../../bot/bot_move_nav.h"
 #include "../../bot/bot_sense.h"
 #include "../../bot/bot_strategic.h"
+#include "../../bot/bot_weapons.h"
 #include "../../nav/nav.h"
 #include "../../nav/nav_path.h"
 #include "../../nav/nav_query.h"
@@ -243,7 +244,9 @@ namespace
 	bool DetpackReady(const edict_t *ent)
 	{
 		return ent->v.playerclass == kClassDemoman && FieldInt(ent, g_offsets->ent_ammoDetpack) >= 1 &&
-			FieldInt(ent, g_offsets->ent_isDetpacking) == 0;
+			FieldInt(ent, g_offsets->ent_isDetpacking) == 0 &&
+			//tfc's detstart handler holsters m_pActiveItem without a NULL check (empty right after respawn)
+			BotWeapons::ActiveWeaponId(const_cast<edict_t *>(ent)) != 0;
 	}
 
 	bool IsPackClass(const char *classname)

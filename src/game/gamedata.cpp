@@ -377,7 +377,7 @@ const char *LoadOne(const char *path, const Request *requests, size_t count, voi
 
 const char *Platform()
 {
-#if defined(_WIN32)
+#if defined(_WIN32) || !defined(CROSSBOT_STANDALONE)
 	return "win";
 #else
 	return "linux";
