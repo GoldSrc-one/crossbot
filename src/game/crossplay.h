@@ -17,7 +17,7 @@ class IGameProfile;
 namespace XPlay
 {
 
-constexpr int kMaxGames = 8;
+constexpr int kMaxGames = 16;
 
 int NumGames();
 const char *GameDir(int iGame);

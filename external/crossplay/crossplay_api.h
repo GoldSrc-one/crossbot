@@ -25,7 +25,7 @@
 struct edict_s;
 
 CROSSPLAY_BEGIN
-	const int maxGameDlls = 8;
+	const int maxGameDlls = 16;
 	CROSSPLAY_API extern int gNumGameDlls;
 	CROSSPLAY_API extern char gGameDirs[maxGameDlls][MAX_QPATH];
 	CROSSPLAY_API extern int gEntityOwners[MAX_EDICTS];
