@@ -21,6 +21,7 @@
 #include "bot_fun.h"
 #include "bot_gauss.h"
 #include "bot_goal.h"
+#include "bot_headcrab.h"
 #include "bot_items.h"
 #include "bot_opportunist.h"
 #include "bot_log.h"
@@ -2314,7 +2315,7 @@ namespace
 
 			auto job = std::make_shared<Nav::PlanJob>();
 			job->search = std::make_unique<Nav::PathSearch>(mesh, startArea->id, goalArea->id, pEdict->v.origin,
-				clampedGoal, &traces, Bot_Carefulness(bot), Bot_RangeBias(bot), Bot_FallDamage(bot), &bot.hurt,
+				clampedGoal, &traces, Bot_Carefulness(bot), Bot_RangeBias(bot), Bot_FallDamage(bot), BotTrait::PlanHurt(bot),
 				losPtr);
 			Nav::SubmitPlan(job);
 			bot.search = std::move(job);
@@ -2909,6 +2910,7 @@ void Bot_MoveNav(CBot &bot)
 		BOTPERF_SCOPE(ZONE_SENSE);
 		BotSense::Update(bot);
 	}
+	BotAim::UpdateRing(bot);
 	BotDeploy::NoteDamage(bot);
 	BotDeploy::TrackMines(bot);
 	{
@@ -2921,7 +2923,7 @@ void Bot_MoveNav(CBot &bot)
 		BotCombat::Update(bot);
 	}
 
-	if (BotDiff::CombatInterrupt() && BotCombat::DamageSource(pEdict))
+	if (BotDiff::CombatInterrupt(bot) && BotCombat::DamageSource(pEdict))
 		Bot_BailManeuver(bot, "took fire");
 
 	BotCamp::Track(bot);
@@ -2956,11 +2958,17 @@ void Bot_MoveNav(CBot &bot)
 	if (BotFun::Run(bot))
 		return;
 
+	if (BotHeadcrab::Run(bot))
+		return;
+
 	{
 		BOTPERF_SCOPE(ZONE_COMBAT);
 		if (BotCombat::Run(bot, *mesh))
 			return;
 	}
+
+	if (!bot.hasGoal && !BotDirective::Active(bot) && gpGlobals->time >= bot.spawnHoldUntil)
+		BotTrait::Route(bot, *mesh);
 
 	if (BotDirective::Run(bot, *mesh))
 		return;

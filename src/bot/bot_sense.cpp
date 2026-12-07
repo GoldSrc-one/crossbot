@@ -291,7 +291,7 @@ namespace
 		BotSense::State &sense = bot.sense;
 
 		float lo = 0.f, hi = 0.f;
-		if (!BotDiff::BackCheck(lo, hi) || bot.combat.active || Bot_ManeuverActive(bot) ||
+		if (!BotDiff::BackCheck(bot, lo, hi) || bot.combat.active || Bot_ManeuverActive(bot) ||
 			(bot.pEdict->v.flags & FL_ONGROUND) == 0)
 			return false;
 
@@ -668,7 +668,7 @@ namespace
 			else if (c > 1.f)
 				c = 1.f;
 			need = dist * (sqrtf(1.f - c * c) / c + kShadowAxis * (1.f - vis)) / vis *
-				BotDiff::NoticeScale() / kNoticeUnits;
+				BotDiff::NoticeScale(bot) / kNoticeUnits;
 		}
 		slot.need = need;
 
@@ -698,6 +698,8 @@ namespace
 		bool incumbentSeen = false;
 		edict_t *notePick = nullptr;
 		float noteBest = 0.f;
+		edict_t *grudge = BotTrait::Has(bot, BotTrait::GRUDGE) ? bot.grudge.Get() : nullptr;
+		bool grudgeSeen = false;
 
 		edict_t *pick = nullptr;
 		float acc = 0.f;
@@ -724,6 +726,12 @@ namespace
 			if (ent == incumbent)
 			{
 				incumbentSeen = true;
+				continue;
+			}
+
+			if (ent == grudge)
+			{
+				grudgeSeen = true;
 				continue;
 			}
 
@@ -804,6 +812,8 @@ namespace
 
 		if (notePick)
 			pick = notePick;
+		if (grudgeSeen)
+			pick = grudge;
 
 		BotSense::State &sense = bot.sense;
 
@@ -848,14 +858,14 @@ namespace
 			BotAim::ClearDelayQueue(bot);
 			BotAim::RollDelay(bot);
 
-			int headPct = BotDiff::HeadPct();
+			int headPct = BotDiff::HeadPct(bot);
 			sense.headLatched = headPct > 0 &&
 				BotAim::RandomRoll(bot) * 100.f < static_cast<float>(headPct);
 		}
 
 		if (!best && sense.target.Get())
 		{
-			int predictPct = BotDiff::PredictPct();
+			int predictPct = BotDiff::PredictPct(bot);
 			sense.predictLatched = predictPct > 0 &&
 				BotAim::RandomRoll(bot) * 100.f < static_cast<float>(predictPct);
 		}
@@ -1299,6 +1309,10 @@ void BotSense::Hear(CBot &bot, const edict_t *src, const Vector &pos, float volu
 	if (attenuation > 0.f)
 	{
 		float radius = kSoundClipDist * volume / attenuation;
+		if (BotTrait::Has(bot, BotTrait::DEAF))
+			radius /= 3.f;
+		else if (BotTrait::Has(bot, BotTrait::SHARPEARED))
+			radius *= 1.5f;
 		if ((pos - bot.pEdict->v.origin).Length() > radius)
 			return;
 	}
@@ -1308,6 +1322,8 @@ void BotSense::Hear(CBot &bot, const edict_t *src, const Vector &pos, float volu
 
 void BotSense::Notice(CBot &bot, const edict_t *invoker)
 {
+	if (BotTrait::Has(bot, BotTrait::BLIND) && g_engfuncs.pfnRandomFloat(0.f, 3.f) >= 1.f)
+		return;
 	edict_t *ent = const_cast<edict_t *>(invoker);
 	Push(bot, EntitySoundOrigin(ent), SUSP_EVENT, ent);
 }
@@ -1555,6 +1571,7 @@ bool BotSense::ApplyLook(CBot &bot)
 {
 	State &sense = bot.sense;
 	bot.aim.servedDelay = 0.f;
+	bot.aim.ringOff = Vector(0.f, 0.f, 0.f);
 
 	if (!Enabled())
 	{
@@ -1577,6 +1594,10 @@ bool BotSense::ApplyLook(CBot &bot)
 	bool have = BotFire::AimPoint(bot, point) || BotAim::ReadPredicted(bot, delay, point);
 	if (have && BotAim::LosAngles(eye, point, yaw, pitch))
 	{
+		Vector ring = BotAim::RingOffset(bot);
+		pitch += ring.x;
+		yaw = Bot_NormalizeAngle(yaw + ring.y);
+
 		if (pitch > limit)
 			pitch = limit;
 		else if (pitch < -limit)

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set CROSSBOT_DEPLOY=D:\hlds\crossplay\addons\crossbot
-set VCVARSALL=D:\Program Files\Microsoft Visual Studio\2022\Preview\VC\Auxiliary\Build\vcvarsall.bat
+set VCVARSALL=D:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvarsall.bat
 
 if /i "%~1"=="standalone" (
     call "%VCVARSALL%" x86
@@ -29,7 +29,7 @@ cmake --build build
 if errorlevel 1 exit /b 1
 
 if exist "%CROSSBOT_DEPLOY%\" (
-    copy /y "%~dp0names.txt" "%CROSSBOT_DEPLOY%\names.txt" >nul
+    copy /y "%~dp0personas.json" "%CROSSBOT_DEPLOY%\personas.json" >nul
     copy /y "%~dp0places.txt" "%CROSSBOT_DEPLOY%\places.txt" >nul
     if not exist "%CROSSBOT_DEPLOY%\games\" mkdir "%CROSSBOT_DEPLOY%\games"
     copy /y "%~dp0games\*.json" "%CROSSBOT_DEPLOY%\games\" >nul

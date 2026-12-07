@@ -55,6 +55,9 @@ struct Config
 	std::string system;
 	std::string tools;
 	std::string gate;
+	std::string banterKill;
+	std::string banterDeath;
+	std::string radioCallout;
 	std::string actAsk, actYes, actNo;
 	std::string involveAsk, involveYes, involveNo;
 	std::string rememberAsk, rememberYes, rememberNo;

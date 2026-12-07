@@ -532,7 +532,7 @@ bool Select(CBot &bot, const Nav::NavMesh &mesh)
 	std::vector<float> costs;
 	Nav::AreaCosts(mesh, static_cast<uint32_t>(bot.currentAreaId), costs,
 		Bot_GravityMultiplier(bot.pEdict), Bot_Carefulness(bot),
-		Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), &bot.hurt);
+		Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), BotTrait::PlanHurt(bot));
 
 	std::vector<Candidate> gather;
 	CollectTier(bot, mesh, costs, GOAL_GATHER, gather);
@@ -624,6 +624,8 @@ bool Select(CBot &bot, const Nav::NavMesh &mesh)
 
 	bool dmClass = !needed && (best->tier == GOAL_GATHER ||
 		(best->tier == GOAL_STRATEGIC && BotStrategic::KindOf(best->payload) == BotStrategic::KIND_ROAM));
+	if (!needed && BotTrait::Has(bot, BotTrait::NEMESIS) && !BotStrategic::Urgent(bot))
+		dmClass = true;
 	if (dmClass)
 	{
 		Stop rv;
@@ -642,7 +644,7 @@ bool Select(CBot &bot, const Nav::NavMesh &mesh)
 	{
 		Nav::AreaCostsToGoal(mesh, static_cast<uint32_t>(st.target.areaId), st.toTargetCosts,
 			Bot_GravityMultiplier(bot.pEdict), Bot_Carefulness(bot),
-			Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), &bot.hurt);
+			Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), BotTrait::PlanHurt(bot));
 		st.toTargetArea = st.target.areaId;
 		BotCamp::BuildRoute(bot, mesh, costs);
 	}
@@ -725,13 +727,13 @@ void RefreshStrategic(CBot &bot, const Nav::NavMesh &mesh)
 	st.skipped.clear();
 
 	Nav::AreaCostsToGoal(mesh, areaId, st.toTargetCosts, Bot_GravityMultiplier(bot.pEdict),
-		Bot_Carefulness(bot), Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), &bot.hurt);
+		Bot_Carefulness(bot), Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), BotTrait::PlanHurt(bot));
 	st.toTargetArea = st.target.areaId;
 
 	std::vector<float> costs;
 	Nav::AreaCosts(mesh, static_cast<uint32_t>(bot.currentAreaId), costs,
 		Bot_GravityMultiplier(bot.pEdict), Bot_Carefulness(bot),
-		Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), &bot.hurt);
+		Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), BotTrait::PlanHurt(bot));
 
 	BotCamp::BuildRoute(bot, mesh, costs);
 
@@ -769,7 +771,7 @@ bool Advance(CBot &bot)
 	std::vector<float> costs;
 	Nav::AreaCosts(*mesh, static_cast<uint32_t>(bot.currentAreaId), costs,
 		Bot_GravityMultiplier(bot.pEdict), Bot_Carefulness(bot),
-		Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), &bot.hurt);
+		Bot_MaxSpeed(bot.pEdict), Bot_RangeBias(bot), Bot_FallDamage(bot), BotTrait::PlanHurt(bot));
 
 	PickStop(bot, *mesh, costs);
 	Bot_ResetNavPath(bot);
@@ -803,7 +805,10 @@ bool OnArrived(CBot &bot)
 
 	if (bot.goal.stop.tier == GOAL_FUN)
 		BotFun::OnArrived(bot);
-	else if (bot.goal.stop.tier != GOAL_STRATEGIC && bot.goal.stop.tier != GOAL_DIRECTIVE)
+	else if (bot.goal.stop.tier == GOAL_STRATEGIC)
+		BotTrait::Callout(bot, (std::string("You reached your objective: ") +
+			BotStrategic::KindName(bot.goal.stop.payload) + ".").c_str());
+	else if (bot.goal.stop.tier != GOAL_DIRECTIVE)
 		BotItems::OnArrived(bot);
 
 	return Advance(bot);
@@ -838,6 +843,17 @@ void OnRepathFailed(CBot &bot)
 
 	if (st.active && st.stop.revenge)
 	{
+		if (BotTrait::Has(bot, BotTrait::NEMESIS) && bot.nemesisPrev.pending)
+		{
+			bot.revenge = bot.nemesisPrev;
+			bot.revenge.active = true;
+			bot.nemesisPrev.pending = false;
+			if (RevengeDebug())
+				BOT_VLOG("CrossBot: %s has no unseen route for revenge, falls back to its previous nemesis spot "
+					"(%.1f,%.1f,%.1f)\n", bot.name, bot.revenge.point.x, bot.revenge.point.y, bot.revenge.point.z);
+			Clear(bot);
+			return;
+		}
 		if (RevengeDebug())
 			BOT_VLOG("CrossBot: %s has no unseen route for revenge, giving up on it\n", bot.name);
 		bot.revenge.active = false;
@@ -876,7 +892,11 @@ void OnRepathFailed(CBot &bot)
 	if (st.stop.tier == GOAL_FUN)
 		BotFun::OnRepathFailed(bot);
 	else if (st.stop.tier == GOAL_STRATEGIC)
+	{
+		BotTrait::Callout(bot, (std::string("You cannot reach your objective: ") +
+			BotStrategic::KindName(st.stop.payload) + ".").c_str());
 		BotStrategic::OnRepathFailed(bot);
+	}
 	else if (st.stop.tier == GOAL_DIRECTIVE)
 		BotDirective::OnGoalFailed(bot, "no route");
 	else
@@ -952,26 +972,41 @@ void NoteDeath(CBot &bot)
 {
 	bot.revenge.pending = false;
 	bot.revenge.areaId = -1;
+	bot.revenge.campIndex = -1;
 	if (!RevengeOn() || !bot.pEdict)
 		return;
 
+	bool nemesis = BotTrait::Has(bot, BotTrait::NEMESIS);
 	edict_t *killer = BotCombat::Attacker(bot.pEdict);
-	if (!killer)
-		return;
-
 	edict_t *tracked = BotCombat::Enemy(bot);
 	if (!tracked)
 		tracked = bot.sense.enemy.Get();
-	if (killer != tracked)
+	if (!killer || (killer != tracked && !nemesis))
+	{
+		if (nemesis && bot.nemesisLast.pending)
+		{
+			bot.revenge = bot.nemesisLast;
+			if (RevengeDebug())
+				BOT_VLOG("CrossBot: %s keeps its old nemesis spot (%.1f,%.1f,%.1f)\n", bot.name,
+					bot.revenge.point.x, bot.revenge.point.y, bot.revenge.point.z);
+		}
 		return;
+	}
 
 	Vector forward, right, up;
 	g_engfuncs.pfnAngleVectors(killer->v.v_angle, forward, right, up);
 
 	bot.revenge.pending = true;
-	bot.revenge.point = bot.sense.enemyPos;
+	bot.revenge.point = killer == tracked ? bot.sense.enemyPos : killer->v.origin;
 	bot.revenge.eye = killer->v.origin + killer->v.view_ofs;
 	bot.revenge.aimForward = forward;
+
+	if (nemesis)
+	{
+		if (bot.nemesisLast.pending)
+			bot.nemesisPrev = bot.nemesisLast;
+		bot.nemesisLast = bot.revenge;
+	}
 
 	if (RevengeDebug())
 		BOT_VLOG("CrossBot: %s was killed by %s, will seek revenge at (%.1f,%.1f,%.1f)\n",

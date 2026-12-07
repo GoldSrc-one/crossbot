@@ -38,7 +38,7 @@ jobs:
           Copy-Item build\RelWithDebInfo\crossbot_mm.dll, build\RelWithDebInfo\crossbot_mm.pdb $out
           Copy-Item build-x64\tools\navgen\RelWithDebInfo\navgen.exe, build-x64\tools\navgen\RelWithDebInfo\navgen.pdb $out
           Copy-Item games\*.json "$out\games"
-          Copy-Item names.txt, places.txt, brain.example.json $out
+          Copy-Item personas.json, places.txt, brain.example.json $out
           Compress-Archive -Path addons -DestinationPath crossbot.zip
           New-Item -ItemType Directory -Force "navs\$out" | Out-Null
           Copy-Item nav "navs\$out" -Recurse
@@ -99,7 +99,7 @@ jobs:
           mkdir -p $out/games
           cp build/crossbot_mm.so build-x64/tools/navgen/navgen $out/
           cp games/*.json $out/games/
-          cp names.txt places.txt brain.example.json $out/
+          cp personas.json places.txt brain.example.json $out/
           zip -r crossbot-linux.zip addons
 
       - name: Upload artifact

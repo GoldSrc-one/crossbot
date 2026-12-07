@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "bot_deploy.h"
+#include "bot_deploy.h"
 #include "../game/cvars.h"
 #include "bot.h"
 #include "bot_aim.h"
@@ -15,6 +15,7 @@
 #include "bot_move.h"
 #include "bot_move_nav.h"
 #include "bot_sense.h"
+#include "bot_traits.h"
 #include "bot_weapons.h"
 #include "../game/crossplay.h"
 #include "../game/ent_handle.h"
@@ -1256,7 +1257,7 @@ void TryStart(CBot &bot, const Nav::NavMesh &mesh)
 
 	if (now < st.nextTryTime)
 		return;
-	st.nextTryTime = now + kDeployTryInterval;
+	st.nextTryTime = now + kDeployTryInterval * (BotTrait::Has(bot, BotTrait::GRENADIER) ? 0.5f : 1.f);
 
 	PruneMemo(st);
 

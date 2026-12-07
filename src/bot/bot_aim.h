@@ -61,6 +61,11 @@ struct State
 	float engagementDelay = 0.f;
 	bool delayRolled = false;
 
+	float ring = -1.f;
+	float ringPhase = 0.f;
+	int ringShots = 0;
+	Vector ringOff;
+
 	bool testActive = false;
 	bool testSettled = false;
 	bool testRested = false;
@@ -79,6 +84,10 @@ float Delay(const CBot &bot);
 void RollDelay(CBot &bot);
 
 float GainSpread();
+
+void UpdateRing(CBot &bot);
+
+Vector RingOffset(CBot &bot);
 
 void ClearDelayQueue(CBot &bot);
 

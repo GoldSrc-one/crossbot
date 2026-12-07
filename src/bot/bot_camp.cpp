@@ -30,6 +30,7 @@
 #include "bot_sight.h"
 #include "bot_strategic.h"
 #include "bot_tactics.h"
+#include "bot_traits.h"
 
 namespace
 {
@@ -54,6 +55,7 @@ namespace
 	constexpr float kSnipeCheckInterval = 0.5f;
 	constexpr float kOccupiedRadius = 96.f;
 	constexpr float kCamperHold = 2.f;
+	constexpr float kCamperTrait = 3.f;
 
 	BotCamp::Bipod ChooseBipod(const CBot &bot, const Nav::CampSpot &camp)
 	{
@@ -183,6 +185,11 @@ bool Enabled()
 	return BotDiff::Camp();
 }
 
+bool Enabled(const CBot &bot)
+{
+	return BotDiff::Camp(bot);
+}
+
 bool DebugEnabled()
 {
 #if BOT_VLOG_ON
@@ -228,7 +235,7 @@ void BuildRoute(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &f
 	State &st = bot.camp;
 	st.route.clear();
 
-	if (!Enabled() || mesh.camps.empty() || bot.currentAreaId < 0 || BotStrategic::Urgent(bot))
+	if (!Enabled(bot) || mesh.camps.empty() || bot.currentAreaId < 0 || BotStrategic::Urgent(bot))
 		return;
 
 	const std::vector<float> &toGoal = bot.goal.toTargetCosts;
@@ -239,7 +246,7 @@ void BuildRoute(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &f
 	if (here >= Nav::kUnreachableSeconds)
 		return;
 
-	float budget = Budget();
+	float budget = Budget() * (BotTrait::Has(bot, BotTrait::CAMPER) ? kCamperTrait : 1.f);
 	float zoomFov = HeldZoomFov(bot);
 
 	for (size_t i = 0; i < mesh.camps.size(); ++i)
@@ -284,7 +291,7 @@ void Track(CBot &bot)
 	if (st.unzoom && !bot.fire.zoomed)
 		st.unzoom = false;
 
-	if (!Enabled() || !BotSense::Enabled() || !bot.pEdict)
+	if (!Enabled(bot) || !BotSense::Enabled() || !bot.pEdict)
 	{
 		st.scared = false;
 		st.friendInView = false;
@@ -325,7 +332,8 @@ void Track(CBot &bot)
 		}
 	}
 
-	if (st.scared && gpGlobals->time - st.scareTime > kCampStale)
+	float stale = kCampStale * (BotTrait::Has(bot, BotTrait::CAMPER) ? kCamperTrait : 1.f);
+	if (st.scared && gpGlobals->time - st.scareTime > stale)
 		st.scared = false;
 
 	if (!st.scared)
@@ -357,7 +365,7 @@ bool Consider(CBot &bot)
 			BotGoal::Advance(bot);
 			return true;
 		}
-		if (!st.holding && !st.spot.timed && !Enabled())
+		if (!st.holding && !st.spot.timed && !Enabled(bot))
 		{
 			Abandon(bot, "camping is off");
 			BotGoal::Advance(bot);
@@ -379,7 +387,7 @@ bool Consider(CBot &bot)
 		return false;
 	}
 
-	if (!Enabled() || !st.scared || st.route.empty())
+	if (!Enabled(bot) || !st.scared || st.route.empty())
 		return false;
 	if (!bot.hasGoal || !bot.goal.active || bot.currentAreaId < 0)
 		return false;
@@ -394,7 +402,7 @@ bool Consider(CBot &bot)
 		const Nav::NavMesh *mesh = Nav::Get();
 		float ready = g_pGameProfile ? g_pGameProfile->EvaluateCombat(bot.pEdict, bot.inventory) : 0.f;
 		if (mesh && g_pGameProfile && (g_pGameProfile->CreepButtons() != 0 || g_pGameProfile->CreepSpeed() > 0.f) &&
-			g_engfuncs.pfnRandomFloat(0.f, 1.f) < ready)
+			!BotTrait::Has(bot, BotTrait::ANXIOUS) && g_engfuncs.pfnRandomFloat(0.f, 1.f) < ready)
 		{
 			const Nav::Area *area = Nav::FindAreaNearest(*mesh, st.scarePos);
 			if (area)
@@ -413,6 +421,9 @@ bool Consider(CBot &bot)
 			}
 		}
 	}
+
+	if (BotTrait::Has(bot, BotTrait::FEARLESS))
+		return false;
 
 	const std::vector<float> &toGoal = bot.goal.toTargetCosts;
 	if (static_cast<size_t>(bot.currentAreaId) >= toGoal.size())
@@ -506,7 +517,7 @@ bool Run(CBot &bot)
 	if (!st.holding)
 		return false;
 
-	if ((!Enabled() && !st.spot.timed) || !bot.goal.stop.camp)
+	if ((!Enabled(bot) && !st.spot.timed) || !bot.goal.stop.camp)
 	{
 		Leave(bot, "camping is off");
 		BotGoal::Advance(bot);
@@ -671,6 +682,8 @@ void CommitTimed(CBot &bot, const Nav::NavMesh &mesh, int campIndex, float holdF
 	FillSpot(bot, camp, spot, HeldZoomFov(bot));
 	spot.timed = true;
 	spot.holdFor = BotFire::CampWeapon(bot) ? holdFor * kCamperHold : holdFor;
+	if (BotTrait::Has(bot, BotTrait::CAMPER))
+		spot.holdFor *= kCamperTrait;
 	spot.raceRunner = runner;
 	spot.raceOut = out;
 	spot.raceLead = lead;

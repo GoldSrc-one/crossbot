@@ -286,6 +286,11 @@ namespace
 		BotDiff::PrintStatus();
 	}
 
+	void Cmd_CrossBotTraitsStatus()
+	{
+		BotTrait::PrintStatus();
+	}
+
 	const Vector *ParsePointOrNull(Vector &storage)
 	{
 		if (CMD_ARGC() < 4)
@@ -1367,6 +1372,7 @@ void Register()
 	ADD_SERVER_COMMAND("crossbot_smoke", Cmd_CrossBotSmoke);
 	ADD_SERVER_COMMAND("crossbot_sight", Cmd_CrossBotSight);
 	ADD_SERVER_COMMAND("crossbot_difficulty_status", Cmd_CrossBotDifficultyStatus);
+	ADD_SERVER_COMMAND("crossbot_traits_status", Cmd_CrossBotTraitsStatus);
 	ADD_SERVER_COMMAND("crossbot_vantage_status", Cmd_CrossBotVantageStatus);
 	ADD_SERVER_COMMAND("crossbot_camp_status", Cmd_CrossBotCampStatus);
 	ADD_SERVER_COMMAND("crossbot_teams_status", Cmd_CrossBotTeamsStatus);

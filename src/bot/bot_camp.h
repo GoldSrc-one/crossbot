@@ -83,6 +83,8 @@ struct State
 
 bool Enabled();
 
+bool Enabled(const CBot &bot);
+
 bool DebugEnabled();
 
 float Budget();

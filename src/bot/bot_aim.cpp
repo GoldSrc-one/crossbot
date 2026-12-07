@@ -41,6 +41,8 @@ namespace
 
 	constexpr float kPredictHorizon = 1.f;
 
+	constexpr float kRingRate = 0.5f;
+
 	float FovScale(edict_t *pEdict)
 	{
 		float fov = pEdict->v.fov;
@@ -271,11 +273,42 @@ void BotAim::RollDelay(CBot &bot)
 	SeedAim(bot);
 
 	float lo = 0.f, hi = 0.f;
-	BotDiff::AimDelay(lo, hi);
+	BotDiff::AimDelay(bot, lo, hi);
 
 	BotAim::State &aim = bot.aim;
 	aim.engagementDelay = lo + RandomUnit(aim) * (hi - lo);
 	aim.delayRolled = true;
+	aim.ringPhase = RandomUnit(aim) * 2.f * kPiF;
+}
+
+void BotAim::UpdateRing(CBot &bot)
+{
+	SeedAim(bot);
+
+	BotAim::State &aim = bot.aim;
+	float start = 0.f, lo = 0.f;
+	BotDiff::AimRing(bot, start, lo);
+
+	if (aim.ring < 0.f)
+		aim.ring = start;
+
+	float step = kRingRate * Bot_FrameTime();
+	aim.ring += bot.sense.target.Get() ? -step : step;
+	aim.ring = std::min(std::max(aim.ring, lo), start);
+
+	if (bot.fire.shots != aim.ringShots)
+	{
+		aim.ringShots = bot.fire.shots;
+		aim.ringPhase = RandomUnit(aim) * 2.f * kPiF;
+	}
+}
+
+Vector BotAim::RingOffset(CBot &bot)
+{
+	BotAim::State &aim = bot.aim;
+	float r = std::max(aim.ring, 0.f) * FovScale(bot.pEdict);
+	aim.ringOff = Vector(r * sinf(aim.ringPhase), r * cosf(aim.ringPhase), 0.f);
+	return aim.ringOff;
 }
 
 float BotAim::Delay(const CBot &bot)
@@ -284,7 +317,7 @@ float BotAim::Delay(const CBot &bot)
 	if (!bot.aim.delayRolled)
 	{
 		float lo = 0.f, hi = 0.f;
-		BotDiff::AimDelay(lo, hi);
+		BotDiff::AimDelay(bot, lo, hi);
 		delay = 0.5f * (lo + hi);
 	}
 
@@ -427,7 +460,7 @@ Vector Bot_UpdateFacing(CBot &bot)
 
 	UpdateGain(bot, yawErr, pitchErr);
 
-	float turn = BotDiff::TurnScale();
+	float turn = BotDiff::TurnScale(bot);
 	if (turn < 0.f)
 		turn = 0.f;
 	float handSpeed = kMaxHandSpeed * turn;

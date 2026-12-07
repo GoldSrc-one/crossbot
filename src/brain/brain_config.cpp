@@ -107,6 +107,9 @@ namespace
 		}
 		if (c.ignoreWhy.empty())
 			return "brain.json has no prompts.jev.ignore.why";
+		c.banterKill = ReadText(doc, prompts, "banter_kill");
+		c.banterDeath = ReadText(doc, prompts, "banter_death");
+		c.radioCallout = ReadText(doc, prompts, "radio_callout");
 		return std::string();
 	}
 }

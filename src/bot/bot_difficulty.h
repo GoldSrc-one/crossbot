@@ -1,5 +1,7 @@
 #pragma once
 
+struct CBot;
+
 namespace BotDiff
 {
 
@@ -36,6 +38,8 @@ struct Row
 	float spreadEarly;
 	float spreadLate;
 	float noticeScale;
+	float ringStart;
+	float ringMin;
 };
 
 constexpr float kDelaySpread = 0.2f;
@@ -88,6 +92,32 @@ float SpreadFit();
 void SpreadWait(float &loOut, float &hiOut);
 
 float NoticeScale();
+
+void AimRing(float &startOut, float &minOut);
+
+void AimDelay(const CBot &bot, float &loOut, float &hiOut);
+
+float TurnScale(const CBot &bot);
+
+float OppoInterval(const CBot &bot);
+
+bool BackCheck(const CBot &bot, float &loOut, float &hiOut);
+
+int HeadPct(const CBot &bot);
+
+int PredictPct(const CBot &bot);
+
+bool CombatInterrupt(const CBot &bot);
+
+bool Camp(const CBot &bot);
+
+bool BunnyHop(const CBot &bot);
+
+bool Wallbang(const CBot &bot);
+
+float NoticeScale(const CBot &bot);
+
+void AimRing(const CBot &bot, float &startOut, float &minOut);
 
 void PrintStatus();
 

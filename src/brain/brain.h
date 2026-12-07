@@ -2,8 +2,19 @@
 
 #include <string>
 
+struct CBot;
+
 namespace Brain
 {
+
+enum BanterKind
+{
+	BANTER_KILL = 0,
+	BANTER_DEATH,
+	BANTER_CALLOUT,
+};
+
+void Banter(CBot &bot, BanterKind kind, const char *what);
 
 void RegisterCvars();
 

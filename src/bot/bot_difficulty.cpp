@@ -4,6 +4,8 @@
 #include <cstdio>
 
 #include "bot_difficulty.h"
+#include "bot.h"
+#include "bot_traits.h"
 #include "../game/cvars.h"
 
 namespace BotDiff
@@ -12,10 +14,10 @@ namespace BotDiff
 namespace
 {
 	const Row kTable[DIFF_COUNT] = {
-		{ "easy",   0.40f, 0.85f, 0.25f, 0.50f, 0.000f, 10,  0, true,  true,  true,  false, false, false, false, false, false, false, 2.00f, -0.15f, 0.25f, 1.50f },
-		{ "normal", 0.30f, 1.00f, 0.15f, 0.25f, 2.000f, 40,  0, true,  true,  true,  false, false, false, false, false, false, false, 1.50f, -0.05f, 0.15f, 1.00f },
-		{ "hard",   0.25f, 1.10f, 0.10f, 0.25f, 1.500f, 60, 70, true,  true,  true,  false, false, false, true,  true,  false, false, 1.25f,  0.00f, 0.10f, 0.75f },
-		{ "expert", 0.20f, 1.20f, 0.05f, 0.25f, 1.125f, 90, 90, false, false, false, true,  true,  true,  true,  true,  true,  true,  1.00f,  0.00f, 0.05f, 0.50f },
+		{ "easy",   0.40f, 0.85f, 0.25f, 0.50f, 0.000f, 10,  0, true,  true,  true,  false, false, false, false, false, false, false, 2.00f, -0.15f, 0.25f, 1.50f, 1.50f, 0.25f },
+		{ "normal", 0.30f, 1.00f, 0.15f, 0.25f, 2.000f, 40,  0, true,  true,  true,  false, false, false, false, false, false, false, 1.50f, -0.05f, 0.15f, 1.00f, 1.00f, 0.20f },
+		{ "hard",   0.25f, 1.10f, 0.10f, 0.25f, 1.500f, 60, 70, true,  true,  true,  false, false, false, true,  true,  false, false, 1.25f,  0.00f, 0.10f, 0.75f, 0.80f, 0.15f },
+		{ "expert", 0.20f, 1.20f, 0.05f, 0.25f, 1.125f, 90, 90, false, false, false, true,  true,  true,  true,  true,  true,  true,  1.00f,  0.00f, 0.05f, 0.50f, 0.75f, 0.10f },
 	};
 
 	bool Boolean(const char *name, bool tiered)
@@ -185,6 +187,108 @@ float NoticeScale()
 	return Scalar("crossbot_notice", Table(Current()).noticeScale);
 }
 
+void AimRing(float &startOut, float &minOut)
+{
+	const Row &row = Table(Current());
+	startOut = Scalar("crossbot_aim_ring", row.ringStart);
+	minOut = row.ringMin < startOut ? row.ringMin : startOut;
+}
+
+namespace
+{
+	bool Pinned(const char *name)
+	{
+		return Pin(name) >= 0.f;
+	}
+}
+
+void AimDelay(const CBot &bot, float &loOut, float &hiOut)
+{
+	AimDelay(loOut, hiOut);
+	if (Pinned("crossbot_aim_delay") || !BotTrait::Has(bot, BotTrait::HIGHPING))
+		return;
+	loOut *= 2.f;
+	hiOut *= 2.f;
+}
+
+float TurnScale(const CBot &bot)
+{
+	float turn = TurnScale();
+	return !Pinned("crossbot_turn_scale") && BotTrait::Has(bot, BotTrait::GAMEPAD) ? turn * 0.5f : turn;
+}
+
+float OppoInterval(const CBot &bot)
+{
+	float interval = OppoInterval();
+	return !Pinned("crossbot_oppo_interval") && BotTrait::Has(bot, BotTrait::PARKOUR) ? interval * 0.25f : interval;
+}
+
+bool BackCheck(const CBot &bot, float &loOut, float &hiOut)
+{
+	if (Pinned("crossbot_back_check") || !BotTrait::Has(bot, BotTrait::OBSERVANT))
+		return BackCheck(loOut, hiOut);
+
+	float mid = Table(Current()).backPeriod;
+	if (mid <= 0.f)
+		mid = Table(DIFF_NORMAL).backPeriod;
+	mid *= 0.5f;
+	loOut = mid * (1.f - kBackSpread);
+	hiOut = mid * (1.f + kBackSpread);
+	return true;
+}
+
+int HeadPct(const CBot &bot)
+{
+	return !Pinned("crossbot_head_pct") && BotTrait::Has(bot, BotTrait::HEADHUNTER) ? 100 : HeadPct();
+}
+
+int PredictPct(const CBot &bot)
+{
+	int pct = PredictPct();
+	return !Pinned("crossbot_predict_pct") && BotTrait::Has(bot, BotTrait::TRIGGERHAPPY) && pct < 90 ? 90 : pct;
+}
+
+bool CombatInterrupt(const CBot &bot)
+{
+	return !Pinned("crossbot_combat_interrupt") && BotTrait::Has(bot, BotTrait::DRIVEN) ? false : CombatInterrupt();
+}
+
+bool Camp(const CBot &bot)
+{
+	return !Pinned("crossbot_camp") && BotTrait::Has(bot, BotTrait::CAMPER) ? true : Camp();
+}
+
+bool BunnyHop(const CBot &bot)
+{
+	return !Pinned("crossbot_bunnyhop") && BotTrait::Has(bot, BotTrait::BHOPPER) ? true : BunnyHop();
+}
+
+bool Wallbang(const CBot &bot)
+{
+	return !Pinned("crossbot_wallbang") && BotTrait::Has(bot, BotTrait::SHARPEARED) ? true : Wallbang();
+}
+
+float NoticeScale(const CBot &bot)
+{
+	float scale = NoticeScale();
+	if (Pinned("crossbot_notice"))
+		return scale;
+	if (BotTrait::Has(bot, BotTrait::OBLIVIOUS))
+		scale *= 2.f;
+	if (BotTrait::Has(bot, BotTrait::BLIND))
+		scale *= 3.f;
+	if (BotTrait::Has(bot, BotTrait::SHARPEYED))
+		scale /= 1.5f;
+	return scale;
+}
+
+void AimRing(const CBot &bot, float &startOut, float &minOut)
+{
+	AimRing(startOut, minOut);
+	if (!Pinned("crossbot_aim_ring") && BotTrait::Has(bot, BotTrait::ORBITER))
+		startOut *= 3.f;
+}
+
 void PrintStatus()
 {
 	Tier tier = Current();
@@ -205,6 +309,11 @@ void PrintStatus()
 
 	snprintf(msg, sizeof(msg), "  %-18s %-12.2f %s\n", "aim_gain", AimGain(),
 		Pin("crossbot_aim_gain") >= 0.f ? "pinned" : "tier");
+	SERVER_PRINT(msg);
+
+	AimRing(lo, hi);
+	snprintf(msg, sizeof(msg), "  %-18s %.2f->%.2f    %s\n", "aim_ring", lo, hi,
+		Pin("crossbot_aim_ring") >= 0.f ? "pinned" : "tier");
 	SERVER_PRINT(msg);
 
 	snprintf(msg, sizeof(msg), "  %-18s %-12.2f %s\n", "oppo_interval", OppoInterval(),

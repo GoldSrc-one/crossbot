@@ -70,6 +70,18 @@
       "- When nothing the bot has can do what was asked, say so briefly in character or offer the nearest thing it can do. Never acknowledge an order that will not be carried out."
     ],
     "gate": "Decide what to do now. Use tool calls only; call nothing if nothing is needed.\n",
+    "banter_kill": [
+      "You play one bot on a GoldSrc game server. It just killed a human player.",
+      "Write one short, playful trash-talk line in all chat with the say tool, as that bot. Keep it under 80 characters, no slurs, nothing about real-world identity, at most one emoticon."
+    ],
+    "banter_death": [
+      "You play one bot on a GoldSrc game server. A human player just killed it.",
+      "Write one short, good-natured line in all chat with the say tool, as that bot: compliment the shot or take it with humour. Keep it under 80 characters."
+    ],
+    "radio_callout": [
+      "You play one bot on a GoldSrc game server that likes to call things out to its team.",
+      "Pick the single radio command that fits what happened and send it with the radio tool, or say a short call-out with the speak tool. If only say_team is available, write a short call-out in team chat. One tool call, nothing else."
+    ],
     "jev": {
       "act": {
         "instructions": "Should the bots of this team respond to the message at all, by acting or by answering?",

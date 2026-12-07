@@ -3,7 +3,7 @@
 
 #include <math.h>
 
-#include "../game/game_profile.h"
+#include "../game/game_profile.h"
 #include "../game/cvars.h"
 #include "../game/teams.h"
 #include "../nav/nav.h"
@@ -22,6 +22,7 @@
 #include "bot_move.h"
 #include "bot_move_nav.h"
 #include "bot_sense.h"
+#include "bot_traits.h"
 
 extern IGameProfile *g_pGameProfile;
 
@@ -49,6 +50,12 @@ namespace
 	constexpr float kDuelBackoff = 0.4f;
 
 	constexpr float kDuelCloseFrac = 0.8f;
+
+	constexpr float kSlasherSide = 256.f;
+	constexpr float kSlasherFacing = 128.f;
+	constexpr float kSlasherKeep = 1.5f;
+
+	constexpr float kZigzagMinSpeed = 40.f;
 
 	struct Spot
 	{
@@ -198,6 +205,22 @@ namespace
 		return fabsf(enemy->v.origin.z - bot.pEdict->v.origin.z) <= kDuelSameFloor;
 	}
 
+	bool SlasherReach(const CBot &bot, edict_t *enemy, bool keep)
+	{
+		if (!BotTrait::Has(bot, BotTrait::SLASHER))
+			return false;
+
+		Vector toBot = bot.pEdict->v.origin - enemy->v.origin;
+		float dist = toBot.Length();
+		if (dist < 0.001f)
+			return true;
+
+		Vector forward, right, up;
+		g_engfuncs.pfnAngleVectors(enemy->v.v_angle, forward, right, up);
+		float facing = DotProduct(forward, toBot * (1.f / dist));
+		return dist <= (kSlasherSide - kSlasherFacing * facing) * (keep ? kSlasherKeep : 1.f);
+	}
+
 	void UpdateDuel(CBot &bot, edict_t *enemy, bool visible)
 	{
 		BotCombat::State &st = bot.combat;
@@ -208,7 +231,7 @@ namespace
 
 		st.enemyInArea = st.enemyMelee && EnemyInOurArea(bot, enemy);
 
-		bool now = st.enemyMelee && st.enemyInArea;
+		bool now = (st.enemyMelee && st.enemyInArea) || SlasherReach(bot, enemy, st.dueling);
 		if (now == st.dueling)
 			return;
 
@@ -281,6 +304,16 @@ namespace
 		}
 
 		Vector dir = Bot_YawDir(NextRandom(st) * 360.f);
+		edict_t *foe = st.enemy.Get();
+		bool zigzag = foe && BotTrait::Has(bot, BotTrait::ZIGZAGGER);
+		if (zigzag)
+		{
+			Vector right = CrossProduct(Norm2D(foe->v.origin - pEdict->v.origin), Vector(0.f, 0.f, 1.f));
+			float lateral = DotProduct(foe->v.velocity, right);
+			if (fabsf(lateral) >= kZigzagMinSpeed)
+				st.zigzagSide = lateral > 0.f ? -1.f : 1.f;
+			dir = right * st.zigzagSide;
+		}
 
 		Spot spot;
 		bool forward = ResolveAlongRay(mesh, bot, pEdict->v.origin, dir, spot);
@@ -295,6 +328,10 @@ namespace
 		if (!forward)
 		{
 			why = "walled off";
+		}
+		else if (zigzag)
+		{
+			why = "zigzag";
 		}
 		else if (haveHere && SampleExposure(mesh, bot, spot.origin, exposure))
 		{
@@ -635,7 +672,7 @@ bool BotCombat::Run(CBot &bot, const Nav::NavMesh &mesh)
 		return false;
 	}
 
-	if (!BotDiff::CombatInterrupt())
+	if (!BotDiff::CombatInterrupt(bot))
 	{
 		st.driving = false;
 		st.lastReason = "difficulty";

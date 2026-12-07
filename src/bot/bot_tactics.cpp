@@ -453,8 +453,11 @@ namespace
 		if (!targetEnt || here >= Nav::kUnreachableSeconds)
 			return false;
 
+		if (BotTrait::Has(bot, BotTrait::POINTMAN))
+			return false;
+
 		int weaponId = BotFire::SnipeWeapon(bot);
-		if (weaponId <= 0 || BotTactics::Closest(bot))
+		if (weaponId <= 0 || (BotTactics::Closest(bot) && !BotTrait::Has(bot, BotTrait::MARKSMAN)))
 			return false;
 
 		Vector watch = goalPoint + Vector(0.f, 0.f, kSnipeTargetLift);

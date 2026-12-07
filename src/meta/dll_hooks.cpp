@@ -158,6 +158,12 @@ cvar_t g_aimGainCvar = {
 	FCVAR_SERVER
 };
 
+cvar_t g_aimRingCvar = {
+	"crossbot_aim_ring",
+	"-1",
+	FCVAR_SERVER
+};
+
 cvar_t g_backCheckCvar = {
 	"crossbot_back_check",
 	"-1",
@@ -239,6 +245,12 @@ cvar_t g_aimDelayCvar = {
 cvar_t g_noticeCvar = {
 	"crossbot_notice",
 	"-1",
+	FCVAR_SERVER
+};
+
+cvar_t g_traitsCvar = {
+	"crossbot_traits",
+	"1",
 	FCVAR_SERVER
 };
 
@@ -416,6 +428,7 @@ void GameDLLInit()
 	g_engfuncs.pfnCvar_RegisterVariable(&g_oppoIntervalCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_turnScaleCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_aimGainCvar);
+	g_engfuncs.pfnCvar_RegisterVariable(&g_aimRingCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_backCheckCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_headPctCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_predictPctCvar);
@@ -430,6 +443,7 @@ void GameDLLInit()
 	g_engfuncs.pfnCvar_RegisterVariable(&g_spreadFitCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_aimDelayCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_noticeCvar);
+	g_engfuncs.pfnCvar_RegisterVariable(&g_traitsCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_senseCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_senseDecayCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_coverageCvar);

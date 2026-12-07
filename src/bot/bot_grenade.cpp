@@ -12,6 +12,7 @@
 #include "bot_grenade.h"
 #include "bot_log.h"
 #include "bot_sense.h"
+#include "bot_traits.h"
 #include "../game/fake_cmd.h"
 #include "../game/game_profile.h"
 #include "../game/teams.h"
@@ -145,14 +146,16 @@ namespace
 			angles = Vector(pitch, yaw, 0.f);
 	}
 
-	void Finish(BotGrenade::State &st, const char *why)
+	void Finish(CBot &bot, const char *why)
 	{
+		BotGrenade::State &st = bot.grenade;
 		st.slot = -1;
 		st.ordered = false;
 		st.releaseTime = 0.f;
 		st.haveLook = false;
 		st.why = why;
-		st.nextTry = gpGlobals->time + RANDOM_FLOAT(kCooldownMin, kCooldownMax);
+		float wait = RANDOM_FLOAT(kCooldownMin, kCooldownMax);
+		st.nextTry = gpGlobals->time + (BotTrait::Has(bot, BotTrait::GRENADIER) ? wait / 3.f : wait);
 	}
 
 	void PrimeOrdered(CBot &bot)
@@ -194,7 +197,7 @@ namespace
 			Apply(bot, angles);
 			float thrown = std::max(st.releaseTime, st.primeTime + st.pin) + kReleaseHold;
 			if (now >= thrown || (!primed && now > st.releaseTime))
-				Finish(st, "thrown");
+				Finish(bot, "thrown");
 			return;
 		}
 
@@ -203,7 +206,7 @@ namespace
 			if (held > kPrimeConfirm)
 			{
 				++st.refused;
-				Finish(st, "refused");
+				Finish(bot, "refused");
 			}
 			return;
 		}
@@ -340,7 +343,7 @@ void Run(CBot &bot, Vector &angles)
 	if (slot < 0)
 		return;
 
-	if (RANDOM_FLOAT(0.f, 1.f) > kPrimeChance)
+	if (!BotTrait::Has(bot, BotTrait::GRENADIER) && RANDOM_FLOAT(0.f, 1.f) > kPrimeChance)
 	{
 		st.nextTry = now + 1.f;
 		return;

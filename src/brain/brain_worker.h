@@ -18,6 +18,11 @@ struct Job
 	std::vector<std::string> bots;
 	std::string context;
 	std::string tracePath;
+
+	bool direct = false;
+	std::string bot;
+	std::string system;
+	std::string tools;
 };
 
 struct Call
@@ -31,6 +36,9 @@ struct Result
 	int brain = 0;
 	unsigned int id = 0;
 	unsigned int epoch = 0;
+
+	bool direct = false;
+	std::string bot;
 
 	bool jevOk = false;
 	float act = 0.f;

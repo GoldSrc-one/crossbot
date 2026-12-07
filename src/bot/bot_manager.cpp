@@ -63,23 +63,7 @@ namespace
 
 	bool PickRandomName(const char *prefix, char *out, size_t size)
 	{
-		static std::vector<std::string> names;
-		static bool loaded = false;
-		if (!loaded)
-		{
-			loaded = true;
-			char path[260];
-			snprintf(path, sizeof(path), "%s/addons/crossbot/names.txt", XPlay::HyperDir());
-			std::ifstream file(path);
-			std::string line;
-			while (std::getline(file, line))
-			{
-				while (!line.empty() && isspace((unsigned char)line.back()))
-					line.pop_back();
-				if (!line.empty())
-					names.push_back(line);
-			}
-		}
+		const std::vector<std::string> &names = BotTrait::Names();
 		if (names.empty())
 			return false;
 		for (int tries = 0; tries < 8; tries++)
@@ -199,6 +183,7 @@ void ServerActivate(edict_t *pEdictList, int edictCount, int clientMax)
 	for (auto &bot : g_bots)
 		bot = CBot();
 
+	BotTrait::Load();
 	BotSense::ResetBoneCache();
 	Bot_ResetAirmoveCache();
 	BotFun::ResetMap();
@@ -334,11 +319,16 @@ namespace
 				BotFun::NoteDeath(bot);
 				BotDeploy::NoteDeath(bot);
 				BotGoal::NoteDeath(bot);
+				BotTrait::NoteDeath(bot);
 				for (auto &other : g_bots)
 				{
-					if (&other != &bot && other.inUse && other.pEdict && !other.wasDead &&
-						Teams::Of(other.pEdict, bot.pEdict) == Teams::REL_FRIEND)
+					if (&other == &bot || !other.inUse || !other.pEdict || other.wasDead ||
+						Teams::Of(other.pEdict, bot.pEdict) != Teams::REL_FRIEND)
+						continue;
+					if (!BotTrait::Has(other, BotTrait::FORGETFUL))
 						Bot_NoteFriendDeath(other, bot);
+					if (other.gameDll == bot.gameDll)
+						BotTrait::NoteFriendDeath(other, bot);
 				}
 			}
 			g_pGameProfile->Respawn(bot.pEdict);
@@ -360,15 +350,19 @@ namespace
 			bot.spawnHoldUntil = gpGlobals->time + g_engfuncs.pfnRandomFloat(0.f, 1.f);
 			BotGoal::OnRespawn(bot);
 			BotSense::OnRespawn(bot);
+			bot.aim.ring = -1.f;
 			BotCombat::OnRespawn(bot);
 			BotFire::Reset(bot);
 			BotGrenade::Reset(bot);
 			BotAbility::Reset(bot);
 			BotDirective::OnRespawn(bot);
 			BotDeploy::OnRespawn(bot);
+			BotTrait::OnRespawn(bot);
 			bot.daze = BotDaze::State();
 			bot.brk = BotBreak::State();
 		}
+
+		BotTrait::Upkeep(bot);
 
 		{
 			BOTPERF_SCOPE(ZONE_WEAPONS);
@@ -658,10 +652,14 @@ bool AddBot(int iGame, const char *name, const char *arg)
 	pSlot->gameDll = iGame;
 	pSlot->pEdict = pEdict;
 	snprintf(pSlot->name, sizeof(pSlot->name), "%s", botName);
+	size_t skip = strncmp(botName, prefix, strlen(prefix)) == 0 ? strlen(prefix) : 0;
+	pSlot->traits = BotTrait::ForName(botName + skip);
 
-	char msg[192];
-	snprintf(msg, sizeof(msg), "CrossBot: added %s to '%s' as '%s'.\n", botName,
-		XPlay::GameDir(iGame), chose[0] ? chose : "default");
+	char traits[256];
+	BotTrait::Describe(pSlot->traits, traits, sizeof(traits));
+	char msg[384];
+	snprintf(msg, sizeof(msg), "CrossBot: added %s to '%s' as '%s', traits %s.\n", botName,
+		XPlay::GameDir(iGame), chose[0] ? chose : "default", traits);
 	SERVER_PRINT(msg);
 
 	return true;
@@ -812,12 +810,12 @@ void PrintAimStatus()
 		char line[640];
 		snprintf(line, sizeof(line),
 			"CrossBot: %s target=%s bone=%d leadblk=%d queue=%zu/%zu hist=%.2fs delay=%.3fs "
-			"pred=%u served=%.3fs hand=%.0f deg/s gain=(%.3f,%.3f) fov=%.0f "
+			"pred=%u served=%.3fs hand=%.0f deg/s gain=(%.3f,%.3f) ring=%.2f fov=%.0f "
 			"view=(%.1f,%.1f) seen=(%.1f,%.1f) perr=%.2f err=%s\n",
 			bot.name, target ? CBotTargetNameOf(target) : "-", bot.sense.targetBone,
 			bot.sense.leadVetoes, bot.aim.delayCount, BotAim::kDelaySlots, BotAim::QueueAge(bot),
 			BotAim::Delay(bot), bot.aim.predicts, bot.aim.servedDelay, BotAim::ViewSpeed(bot),
-			bot.aim.gainYaw, bot.aim.gainPitch, fov, view.x, view.y, seen.x, seen.y,
+			bot.aim.gainYaw, bot.aim.gainPitch, bot.aim.ring, fov, view.x, view.y, seen.x, seen.y,
 			sqrtf(pYaw * pYaw + pPitch * pPitch), errBuf);
 		SERVER_PRINT(line);
 	}

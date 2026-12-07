@@ -10,8 +10,8 @@ Source: `src/bot/bot_difficulty.cpp` (`BotDiff`).
 ## One global tier, read fresh every frame
 
 `crossbot_difficulty` is 0-3: easy, normal, hard, expert. Normal is the baseline behaviour; easy is a
-handicap, hard and expert add competence. Nothing is per-bot: the only per-bot variation is RNG phase,
-which varies texture, not skill.
+handicap, hard and expert add competence. The tier is server-wide; per-bot variation comes from RNG phase
+and from traits, which override a tier value per bot but never a pin (`doc/traits.md`).
 
 The model is the CS bot (`external/hlsdk-full/game_shared/bot/`): one `cv_bot_difficulty`, an enum
 `BOT_EASY..BOT_EXPERT`, cumulative tiers.
@@ -48,6 +48,8 @@ Every accessor re-reads its cvar on every call, with no caching:
 | `spreadFit` (CS) | 2.00 | 1.50 | 1.25 | 1.00 |
 | `spreadEarly..Late` (CS) | -.15..+.25 | -.05..+.15 | 0..+.10 | 0..+.05 |
 | `noticeScale` | 1.50 | 1.00 | 0.75 | 0.50 |
+| `ringStart` (deg at fov 90) | 1.50 | 1.00 | 0.80 | 0.75 |
+| `ringMin` (deg at fov 90) | 0.25 | 0.20 | 0.15 | 0.10 |
 
 - Easy differs from normal only in the handicap numbers. Every behaviour easy might "lose" is one
   normal already has.
@@ -78,6 +80,7 @@ whether it came from the tier or a pin. It is the only way to audit the ladder o
 | `aimDelay` | `BotAim::Delay`, feeding the lead push in `UpdateVision`, `ApplyLook` and `BotFire::Think` |
 | `turnScale` | `Bot_UpdateFacing`, scaling `kMaxAccelYaw` / `kMaxAccelPitch` / `kMaxHandSpeed` |
 | `aimGain` | `BotAim::GainSpread`, the per-flick motor gain mismatch rolled in `UpdateGain`; see `doc/perception.md`, "The efference copy is wrong on purpose" |
+| `ringStart` / `ringMin` | `BotAim::UpdateRing` and `BotAim::RingOffset`; see `doc/perception.md`, "The aim ring" |
 | `oppoInterval` | `BotOppo::TryJump`'s retry throttle |
 | `backPeriod` | the back-check in `BotSense::ApplyLook` |
 | `headPct` | `SamplePoint`, via the per-engagement `headLatched` |
@@ -371,6 +374,8 @@ All default to `-1` (follow the tier) unless noted; see the pin rule.
 - `crossbot_turn_scale` — scale on the aim controller's acceleration and hand-speed ceiling.
 - `crossbot_aim_gain` — spread of the per-flick motor gain mismatch, clamped [0, 0.5]; 0 makes the
   efference copy exact.
+- `crossbot_aim_ring` — aim ring start radius in degrees at fov 90; the tier minimum is clamped to it,
+  so 0 turns the ring off.
 - `crossbot_oppo_interval` — opportunistic-jump retry throttle in seconds.
 - `crossbot_back_check` — back-check period midpoint in seconds; 0 disables.
 - `crossbot_head_pct` — chance per engagement of trying the head bone first.

@@ -20,7 +20,7 @@ foreach ($dir in @($addon, "$addon\gamedata", "$addon\games", "$addon\nav", "$ad
 Copy-Item $dll $addon -Force
 $navgen = Join-Path $repo "build-x64\tools\navgen\navgen.exe"
 if (Test-Path $navgen) { Copy-Item $navgen $addon -Force } else { Write-Warning "no $navgen, crossbot_add cannot generate navs" }
-Copy-Item (Join-Path $repo "names.txt"), (Join-Path $repo "places.txt") $addon -Force
+Copy-Item (Join-Path $repo "personas.json"), (Join-Path $repo "places.txt") $addon -Force
 Copy-Item $gamedata "$addon\gamedata" -Force
 Copy-Item (Join-Path $repo "games\*.json") "$addon\games" -Force
 if (-not (Test-Path "$addon\brain.json")) {

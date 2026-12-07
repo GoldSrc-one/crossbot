@@ -218,6 +218,9 @@ re-committing it — on a new death, or when **no unseen route exists**: with th
 exclusion a failed search means exactly that, so `OnRepathFailed` drops the revenge and the bot reverts to
 its normal goal (`crossbot_revenge_debug` logs each of these).
 
+A `nemesis` bot qualifies on any killer, keeps its latch across lives and falls back to the one before;
+`rusher`, `stubborn`, `tourist` and `sidekick` pick goals through directives (`doc/traits.md`).
+
 ## bot_items.cpp
 
 The gather tier: the lowest of the three, and the only one a stock HLDM map always populates. `Collect`

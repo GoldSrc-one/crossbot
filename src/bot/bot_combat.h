@@ -35,6 +35,7 @@ struct State
 	float hereExposure = 0.f;
 	int probeArea = -1;
 	float nextProbeTime = 0.f;
+	float zigzagSide = 1.f;
 
 	unsigned int rngState = 0;
 	bool rngSeeded = false;

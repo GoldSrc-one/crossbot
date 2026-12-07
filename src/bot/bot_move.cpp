@@ -13,6 +13,7 @@
 #include "bot_log.h"
 #include "bot_perf.h"
 #include "bot_timing.h"
+#include "bot_traits.h"
 #include "../game/game_profile.h"
 #include "../game/teams.h"
 #include "../nav/baked_blockers.h"
@@ -386,7 +387,7 @@ void Bot_RunPlayerMove(CBot &bot, const Vector &angles, float fmove, float smove
 		return;
 	}
 
-	unsigned short fireButtons = BotFire::Buttons(bot, bot.aim.perceived);
+	unsigned short fireButtons = BotFire::Buttons(bot, bot.aim.perceived - bot.aim.ringOff);
 	if ((buttons & IN_USE) != 0)
 		fireButtons &= ~IN_RELOAD;
 	buttons |= fireButtons;
@@ -430,6 +431,9 @@ void Bot_RunPlayerMove(CBot &bot, const Vector &angles, float fmove, float smove
 
 	ApplyBeamGuard(bot, angles, fmove, smove, buttons);
 
+	byte impulse = 0;
+	BotTrait::ApplyMove(bot, fmove, smove, buttons, impulse);
+
 	if (view.y != angles.y)
 	{
 		Vector world = ComposeMove(angles.y, fmove, smove);
@@ -451,7 +455,7 @@ void Bot_RunPlayerMove(CBot &bot, const Vector &angles, float fmove, float smove
 	}
 
 	BotTiming::BeginMove(pEdict, msec);
-	g_engfuncs.pfnRunPlayerMove(pEdict, view, fmove, smove, upmove, buttons, 0, msec);
+	g_engfuncs.pfnRunPlayerMove(pEdict, view, fmove, smove, upmove, buttons, impulse, msec);
 	BotTiming::EndMove(pEdict);
 }
 
@@ -668,6 +672,11 @@ float Bot_Carefulness(const CBot &bot)
 	if (scale > 1.f)
 		scale = 1.f;
 
+	if (BotTrait::Has(bot, BotTrait::ANXIOUS))
+		return scale;
+	if (BotTrait::Has(bot, BotTrait::FEARLESS))
+		return 0.f;
+
 	float readiness = g_pGameProfile->EvaluateCombat(bot.pEdict, bot.inventory);
 	if (readiness < 0.f)
 		readiness = 0.f;
@@ -701,6 +710,13 @@ NavPlan::RangeBias Bot_RangeBias(const CBot &bot, bool readiness)
 
 	if (!g_pGameProfile || !bot.pEdict)
 		return bias;
+
+	if (BotTrait::Has(bot, BotTrait::MARKSMAN) || BotTrait::Has(bot, BotTrait::POINTMAN))
+	{
+		bias.preferLong = BotTrait::Has(bot, BotTrait::MARKSMAN);
+		bias.weight = kRangePref;
+		return bias;
+	}
 
 	WeaponRangeClass cls = Bot_RangeClass(bot);
 	if (cls == RANGE_NONE)

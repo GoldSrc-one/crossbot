@@ -158,10 +158,13 @@ namespace
 	void RunLlm(const BrainWorker::Job &job, BrainWorker::Result &res)
 	{
 		res.llmCalled = true;
+		const std::string &system = job.direct ? job.system : job.config.system;
+		const std::string &tools = job.direct ? job.tools : job.config.tools;
+		std::string user = job.direct ? job.context : job.context + Verdict(job, res);
 		std::string body = "{\"model\":" + Json::Quote(job.config.llmModel.c_str()) +
-			",\"messages\":[{\"role\":\"system\",\"content\":" + Json::Quote(job.config.system.c_str()) +
-			"},{\"role\":\"user\",\"content\":" + Json::Quote((job.context + Verdict(job, res)).c_str()) + "}]" +
-			",\"tools\":" + job.config.tools + ",\"tool_choice\":\"auto\"";
+			",\"messages\":[{\"role\":\"system\",\"content\":" + Json::Quote(system.c_str()) +
+			"},{\"role\":\"user\",\"content\":" + Json::Quote(user.c_str()) + "}]" +
+			",\"tools\":" + tools + ",\"tool_choice\":\"auto\"";
 		char buf[64];
 		snprintf(buf, sizeof(buf), ",\"max_tokens\":%d", job.config.llmMaxTokens);
 		body += buf;
@@ -221,6 +224,14 @@ namespace
 		res.brain = job.brain;
 		res.id = job.id;
 		res.epoch = job.epoch;
+		res.direct = job.direct;
+		res.bot = job.bot;
+
+		if (job.direct)
+		{
+			RunLlm(job, res);
+			return;
+		}
 
 		RunJev(job, res);
 		if (!res.jevOk)

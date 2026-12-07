@@ -86,6 +86,7 @@ namespace
 	int g_humans = 0;
 	std::vector<Ignore> g_ignores;
 	std::map<int, std::deque<float>> g_rate;
+	int g_banterInFlight = 0;
 
 	float CvarValue(const char *name, float def)
 	{
@@ -214,6 +215,7 @@ namespace
 	{
 		g_dormant = true;
 		++g_epoch;
+		g_banterInFlight = 0;
 		for (TeamBrain &b : g_brains)
 		{
 			b.pending = false;
@@ -362,6 +364,79 @@ namespace
 		return call.name + " " + name + " -> " + result;
 	}
 
+	constexpr float kBanterCooldown = 10.f;
+	constexpr int kBanterInFlight = 4;
+
+	bool ToolAllowed(const std::string &name, const char *const *names, int count)
+	{
+		for (int i = 0; i < count; ++i)
+		{
+			if (name == names[i])
+				return true;
+		}
+		return false;
+	}
+
+	std::string FilterTools(const std::string &tools, const char *const *names, int count)
+	{
+		Json::Doc doc;
+		if (!doc.Parse(tools) || doc.TypeOf(doc.Root()) != Json::T_ARRAY)
+			return "[]";
+		std::string out = "[";
+		int root = doc.Root();
+		for (int i = 0; i < doc.Count(root); ++i)
+		{
+			int tool = doc.Element(root, i);
+			if (!ToolAllowed(doc.GetStr(doc.Member(tool, "function"), "name"), names, count))
+				continue;
+			out += (out.size() > 1 ? "," : "") + doc.Raw(tool);
+		}
+		return out + "]";
+	}
+
+	void ApplyDirect(const BrainWorker::Result &res)
+	{
+		if (g_banterInFlight > 0)
+			--g_banterInFlight;
+		if (res.epoch != g_epoch)
+			return;
+
+		CBot *bot = nullptr;
+		for (int i = 0; i < BotManager::Slots() && !bot; ++i)
+		{
+			CBot *slot = BotManager::Slot(i);
+			if (slot && res.bot == slot->name)
+				bot = slot;
+		}
+
+		char line[512];
+		if (!res.error.empty() || !bot)
+		{
+			snprintf(line, sizeof(line), "CrossBot: brain banter for %s failed: %s\n", res.bot.c_str(),
+				bot ? res.error.c_str() : "bot left");
+			SERVER_PRINT(line);
+			return;
+		}
+
+		static const char *const kAllowed[] = { "say", "say_team", "radio", "speak" };
+		std::string calls;
+		for (const BrainWorker::Call &call : res.calls)
+		{
+			if (!ToolAllowed(call.name, kAllowed, ARRAYSIZE(kAllowed)))
+				continue;
+			Json::Doc doc;
+			if (!doc.Parse(call.args) || doc.TypeOf(doc.Root()) != Json::T_OBJECT)
+				continue;
+			std::string result;
+			XPlay::ScopedGame ctx(bot->gameDll);
+			XPlay::InGame(bot->gameDll, [&] { BrainTools::Execute(*bot, call.name.c_str(), doc, doc.Root(), nullptr, result); });
+			calls += (calls.empty() ? "" : " | ") + call.name + " -> " + result;
+		}
+		snprintf(line, sizeof(line), "CrossBot: brain banter %s: %s\n", bot->name,
+			calls.empty() ? "(no tool calls)" : calls.substr(0, 400).c_str());
+		SERVER_PRINT(line);
+	}
+
 	void AddIgnore(edict_t *who, int userid, float seconds)
 	{
 		Ignore ig;
@@ -472,6 +547,69 @@ namespace
 namespace Brain
 {
 
+void Banter(CBot &bot, BanterKind kind, const char *what)
+{
+	const BrainConfig::Config &config = BrainConfig::Get();
+	if (!config.enabled || CvarValue("crossbot_brain", 1.f) == 0.f || g_dormant)
+		return;
+	if (g_banterInFlight >= kBanterInFlight)
+		return;
+	float now = gpGlobals->time;
+	if (now < bot.banterTime && bot.banterTime - now <= kBanterCooldown)
+		return;
+
+	const std::string &prompt = kind == BANTER_KILL ? config.banterKill
+		: kind == BANTER_DEATH ? config.banterDeath : config.radioCallout;
+	if (prompt.empty())
+		return;
+
+	std::string context = std::string("Bot: ") + bot.name + "\nGame: " + XPlay::GameDir(bot.gameDll) +
+		"\nWhat happened: " + what + "\n";
+
+	static const char *const kSay[] = { "say" };
+	static const char *const kRadio[] = { "radio", "speak" };
+	static const char *const kTeam[] = { "say_team" };
+	std::string tools;
+	if (kind != BANTER_CALLOUT)
+		tools = FilterTools(config.tools, kSay, ARRAYSIZE(kSay));
+	else
+	{
+		const RadioInfo *list = nullptr;
+		int count = g_pGameProfile ? g_pGameProfile->RadioCommands(list) : 0;
+		if (count > 0)
+		{
+			tools = FilterTools(config.tools, kRadio, ARRAYSIZE(kRadio));
+			context += "Radio commands:";
+			for (int i = 0; i < count; ++i)
+				context += std::string(" ") + list[i].command + (list[i].text ? std::string(" (") + list[i].text + ")" : "");
+			context += "\n";
+		}
+		else
+			tools = FilterTools(config.tools, kTeam, ARRAYSIZE(kTeam));
+	}
+
+	BrainWorker::Job job;
+	job.brain = -1;
+	job.id = ++g_nextJob;
+	job.epoch = g_epoch;
+	job.config = config;
+	job.direct = true;
+	job.bot = bot.name;
+	job.system = prompt;
+	job.tools = tools;
+	job.context = context;
+	std::string dir = Brain::TraceDir();
+	if (!dir.empty())
+		job.tracePath = dir + "/brain_" + STRING(gpGlobals->mapname) + ".jsonl";
+
+	bot.banterTime = now + kBanterCooldown;
+	++g_banterInFlight;
+	char msg[256];
+	snprintf(msg, sizeof(msg), "CrossBot: brain banter job %u for %s: %s\n", job.id, bot.name, what);
+	SERVER_PRINT(msg);
+	BrainWorker::Submit(std::move(job));
+}
+
 void RegisterCvars()
 {
 	g_engfuncs.pfnCvar_RegisterVariable(&g_brainCvar);
@@ -547,7 +685,9 @@ void Frame()
 	BrainWorker::Result res;
 	while (BrainWorker::Poll(res))
 	{
-		if (res.brain >= 0 && res.brain < kBrains && now < g_brains[res.brain].holdUntil)
+		if (res.direct)
+			ApplyDirect(res);
+		else if (res.brain >= 0 && res.brain < kBrains && now < g_brains[res.brain].holdUntil)
 		{
 			g_brains[res.brain].held = std::move(res);
 			g_brains[res.brain].hasHeld = true;

@@ -9,6 +9,7 @@
 #include "bot_difficulty.h"
 #include "bot_move.h"
 #include "bot_move_nav.h"
+#include "bot_traits.h"
 #include "../nav/astar_graph.h"
 #include "../nav/nav.h"
 #include "../nav/nav_math.h"
@@ -98,7 +99,7 @@ bool WantBunnyHop(CBot &bot, const Nav::NavMesh &mesh)
 {
 	edict_t *pEdict = bot.pEdict;
 
-	if (!BotDiff::BunnyHop())
+	if (!BotDiff::BunnyHop(bot))
 		return false;
 	if ((pEdict->v.flags & FL_ONGROUND) == 0)
 		return false;
@@ -199,7 +200,7 @@ bool TryJump(CBot &bot, const Nav::NavMesh &mesh)
 	if (bot.waypointIndex < bot.waypoints.size() && bot.waypoints[bot.waypointIndex].airmoveLaunch)
 		return false;
 
-	bot.oppoNextCheck = gpGlobals->time + BotDiff::OppoInterval();
+	bot.oppoNextCheck = gpGlobals->time + BotDiff::OppoInterval(bot);
 
 	const Vector &vel = pEdict->v.velocity;
 	float speed = Speed2D(vel);
@@ -259,7 +260,7 @@ bool TryJump(CBot &bot, const Nav::NavMesh &mesh)
 
 	float flight = bot.airmoveArc.flightTime * (physics.maxSpeed / NavAStar::kNavRunSpeed);
 	float gain = bot.oppoCosts[here] - bot.oppoCosts[land] - flight;
-	if (gain <= kMinGainSeconds)
+	if (gain <= kMinGainSeconds * (BotTrait::Has(bot, BotTrait::PARKOUR) ? 0.5f : 1.f))
 		return false;
 
 	bot.airmoveActive = true;

@@ -26,6 +26,7 @@
 #include "bot_grenade.h"
 #include "bot_sense.h"
 #include "bot_strategic.h"
+#include "bot_traits.h"
 #include "bot_weapons.h"
 
 struct BotActivation
@@ -88,6 +89,22 @@ struct CBot
 	edict_t *pEdict = nullptr;
 	char name[32] = {};
 
+	BotTrait::Set traits;
+	CBotEntHandle grudge;
+	CBotEntHandle sidekickLeader;
+	Vector deathPos;
+	bool hasDeathPos = false;
+	bool lifeRouted = false;
+	float traitImpulseTime = 0.f;
+	float banterTime = 0.f;
+	bool humanAlive[33] = {};
+	edict_t *calloutTarget = nullptr;
+	CBotEntHandle crabTarget;
+	float crabNextScan = 0.f;
+	float crabOnTop = 0.f;
+	float crabProgressTime = 0.f;
+	float crabBestDist = 0.f;
+
 	bool hasGoal = false;
 	Vector goalPoint;
 
@@ -115,6 +132,8 @@ struct CBot
 	bool wasDead = false;
 
 	BotRevenge revenge;
+	BotRevenge nemesisLast;
+	BotRevenge nemesisPrev;
 
 	float gravity = 1.f;
 

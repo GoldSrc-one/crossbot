@@ -11,6 +11,7 @@ param(
     [string[]]$ExtraArgs = @(),
     [int]$StdinKeepaliveSeconds = 36000,
     [int]$MaxPlayers = 16,
+    [int]$Traits = 0,
     [switch]$RequireVerbose
 )
 
@@ -107,6 +108,7 @@ if ($ready -and $RequireVerbose) {
 
 if ($ready) {
     & "$PSScriptRoot\rcon.ps1" -Port $Port -Command "crossbot_verbose 1" | Out-Null
+    & "$PSScriptRoot\rcon.ps1" -Port $Port -Command "crossbot_traits $Traits" | Out-Null
 }
 
 if ($ready -and $Commands.Count -gt 0) {

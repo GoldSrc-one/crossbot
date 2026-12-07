@@ -862,6 +862,20 @@ bool Urgent(const CBot &bot)
 	return target.tier == BotGoal::GOAL_STRATEGIC && RankOf(target.payload) >= kRankDeliver;
 }
 
+bool AnyUrgent(const CBot &bot)
+{
+	if (!Enabled())
+		return false;
+	std::vector<Intent> intents;
+	Intents(bot, intents);
+	for (const Intent &intent : intents)
+	{
+		if (intent.rank >= kRankDeliver && MemoReady(bot, intent.ent) <= gpGlobals->time)
+			return true;
+	}
+	return false;
+}
+
 bool FortifyTarget(const Objectives::Site &site, int teamBit)
 {
 	return !site.detpack && (site.attackTeams & teamBit) != 0 && (site.needId != 0 || site.needGroup != 0);

@@ -28,8 +28,10 @@ corrupted` box and looks hung until killed. That code is CrossPlay's, so the lim
   - The first argument is always the game directory. `*` or nothing picks a random playable one, and an
     unknown name lists what is loaded. A game is playable only with both gamedata and a game profile
     (`doc/games.md`).
-  - With no name, one is picked at random from `addons/crossbot/names.txt` (deployed by `build.bat`), with
-    `crossbot_name_prefix` in front.
+  - With no name, one is picked at random from the keys of `addons/crossbot/personas.json` (deployed by
+    `build.bat`), with `crossbot_name_prefix` in front. A name found there, given or picked, brings its
+    traits (`doc/traits.md`).
+- `crossbot_traits_status` — whether traits are on, how many personas loaded, and each bot's traits.
   - The third argument belongs to the game's profile: a player model in deathmatch; a class for `tfc`
     (`scout` .. `engineer`, `civilian`, `randompc`); a team for `cstrike`/`czero` (`t`, `ct`, `*` auto); a
     class for `dod` (`garand` .. `piat` Allies, `k98` .. `pschreck` Axis, `random`), which also picks the

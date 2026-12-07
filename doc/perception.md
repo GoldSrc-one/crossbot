@@ -284,10 +284,40 @@ The mean rises by about one reaction time (normal's 0.30 s), the correction subm
 error stays 0. The pitch row's low minimum and peak are the 89° stop cutting the flick short when the test
 starts from a non-level view.
 
+### The aim ring
+
+Everything above is transient: the delay aims at the past, the gain mismatch drains within a reaction
+time, and once the view rests the bot sits exactly on its sampled bone. The aim ring is the
+steady-state error. The bot never aims at the point; it aims at a point on a circle around it.
+
+- **Radius.** `BotAim::UpdateRing` runs once per frame after `BotSense::Update`. While
+  `sense.target` holds (an enemy visible and noticed) the radius shrinks at `kRingRate` (0.5°/s) toward
+  the tier's `ringMin`. Otherwise it grows back at the same rate to `ringStart`. A fight tightens the
+  aim over its length, and an enemy who ducks out of view gets a looser aim when he reappears. The
+  radius resets to `ringStart` on respawn. The ladder is in `doc/difficulty.md`; the `orbiter` trait
+  triples `ringStart` for one bot (`doc/traits.md`).
+- **Phase.** Rolled when a target is acquired (`RollDelay`) and again after every counted shot
+  (`fire.shots` changes), from the per-bot LCG. A per-frame roll would make the view jitter; a phase
+  fixed for the whole fight would make every miss land on one side.
+- **Screen size, not angle.** The radius is in degrees at fov 90 and `RingOffset` multiplies it by
+  `FovScale` (fov/90), so a zoomed bot misses by the same number of screen pixels.
+- **Applied only to the aim branch of `ApplyLook`** (`LOOK_AIM` and `LOOK_PREDICT`), as an offset to
+  the desired angles. Nav, button, gauss-jump and tank aims are untouched.
+- **The fire gate judges the ring centre.** `BotFire::Buttons` gets `perceived - ringOff`, so the
+  ray, arc and wallbang gates decide as if the bot were aimed at the point, and the shot then goes out
+  along the real, offset view. Otherwise a 1.5° ring would put the view off a player box past about
+  600 units, and the bot would hold fire until the ring shrank instead of shooting and missing.
+
+Measured on crossfire with two bots frozen 1006 units apart (`crossbot_freeze 1`), sampling
+`crossbot_aim_status`: at easy the watcher's ring went 1.46 -> 0.70 over 1.5 s and sat at 0.25. Once
+sight broke it went 0.25 -> 0.81 -> 1.50 at 1.5 s steps. Expert reached 0.10 and grew back to 0.75.
+`crossbot_aim_ring 0` read 0.00 at both ends.
+
 ### crossbot_aim_status
 
 Per bot: the sense target, the bone it is sampling, ring occupancy and history span, the delay actually
-served, hand speed, `err`, `seen`, `perr`, `gain` and `leadblk`.
+served, hand speed, `err`, `seen`, `perr`, `gain`, `ring` (the current radius at fov 90) and
+`leadblk`.
 
 - **`err`** is the angle between the real `v_angle` and the true present-time angles to the target. It
   separates "correctly delayed" from "delayed and also wrong", which look identical when spectating. At

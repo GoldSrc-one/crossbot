@@ -232,6 +232,8 @@ ReVoice uses.
   re-checks in a row without human input.
 - **Dormant without humans.** No humans on the server means no jobs, no timers, and results dropped;
   directives already given keep running until they end.
+- **Banter jobs** are per bot, not per team, and skip JEV: the `shittalker`, `supportive` and `radioman`
+  traits start them from game events (`doc/traits.md`, "Banter jobs").
 
 ## brain_context.cpp: what the models see
 

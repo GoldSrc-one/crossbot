@@ -62,6 +62,7 @@ namespace
 	constexpr float kPolicyChargeShare = 0.5f;
 
 	constexpr float kPolicyChargeBonus = 1.f;
+	constexpr float kTraitRangeBonus = 1.f;
 
 	constexpr float kZoomIn = 500.f;
 
@@ -123,6 +124,12 @@ namespace
 	{
 		fire.rngState = fire.rngState * 1664525u + 1013904223u;
 		return static_cast<float>((fire.rngState >> 8) & 0xFFFFFFu) / 16777216.f;
+	}
+
+	float HeardCooldown(const CBot &bot)
+	{
+		float wait = RANDOM_FLOAT(kHeardCooldownMin, kHeardCooldownMax);
+		return BotTrait::Has(bot, BotTrait::GRENADIER) ? wait / 3.f : wait;
 	}
 
 	void SeedFire(CBot &bot)
@@ -696,7 +703,7 @@ namespace
 		if (heard && fire.shots != before)
 		{
 			++fire.heardThrows;
-			fire.nextHeardTime = gpGlobals->time + RANDOM_FLOAT(kHeardCooldownMin, kHeardCooldownMax);
+			fire.nextHeardTime = gpGlobals->time + HeardCooldown(bot);
 		}
 
 		fire.lastTimerId = w.id;
@@ -823,7 +830,7 @@ namespace
 		}
 		if (reach < entry)
 		{
-			if (!BotDiff::Wallbang() || !g_pGameProfile->Penetrates(bot, fire.weaponId, eye, dir, entry))
+			if (!BotDiff::Wallbang(bot) || !g_pGameProfile->Penetrates(bot, fire.weaponId, eye, dir, entry))
 			{
 				fire.lastReason = "blocked";
 				return RAY_BLOCKED;
@@ -1422,16 +1429,20 @@ static void PinEquip(CBot &bot)
 	}
 }
 
-static float WeaponScore(int weaponId)
+static float WeaponScore(const CBot &bot, int weaponId)
 {
 	const WeaponSpec *spec = g_pGameProfile ? g_pGameProfile->GetWeaponSpec(weaponId) : nullptr;
 	if (!spec)
 		return 0.f;
 
+	float score = spec->value;
 	if (BotDiff::GaussPolicy() && IsChargeWeapon(*spec))
-		return spec->value + kPolicyChargeBonus;
+		score += kPolicyChargeBonus;
+	if ((spec->rangeClass == RANGE_LONG && BotTrait::Has(bot, BotTrait::MARKSMAN)) ||
+		(spec->rangeClass == RANGE_CLOSE && BotTrait::Has(bot, BotTrait::POINTMAN)))
+		score += kTraitRangeBonus;
 
-	return spec->value;
+	return score;
 }
 
 static bool WeaponViable(CBot &bot, const BotWeapon &w)
@@ -1456,7 +1467,7 @@ int SnipeWeapon(CBot &bot)
 		if (!spec || spec->rangeClass != RANGE_LONG || !WeaponViable(bot, w))
 			continue;
 
-		float score = WeaponScore(w.id);
+		float score = WeaponScore(bot, w.id);
 		if (bestId == 0 || score > bestScore)
 		{
 			bestId = w.id;
@@ -1623,7 +1634,7 @@ static int PickBest(CBot &bot, const Choice *choices, int count, Pass pass, floa
 		if (!ChoiceEligible(bot, choices[i], pass, dist))
 			continue;
 
-		float score = WeaponScore(inv.weapons[choices[i].index].id);
+		float score = WeaponScore(bot, inv.weapons[choices[i].index].id);
 		if (!haveScore || score > bestScore)
 		{
 			bestScore = score;
@@ -1644,7 +1655,7 @@ static int PickBest(CBot &bot, const Choice *choices, int count, Pass pass, floa
 			continue;
 
 		int id = inv.weapons[choices[i].index].id;
-		if (WeaponScore(id) < bestScore)
+		if (WeaponScore(bot, id) < bestScore)
 			continue;
 
 		bool seen = false;
@@ -1697,6 +1708,13 @@ static int PickChoice(CBot &bot, const Choice *choices, int count, float dist)
 {
 	if (count <= 0)
 		return -1;
+
+	if (BotTrait::Has(bot, BotTrait::GRENADIER))
+	{
+		int thrown = PickBest(bot, choices, count, PASS_THROWN, dist);
+		if (thrown >= 0)
+			return thrown;
+	}
 
 	int pick = PickBest(bot, choices, count, PASS_NO_MELEE, dist);
 	if (pick < 0)
@@ -2002,8 +2020,8 @@ static void IdleSelect(CBot &bot)
 
 		if (heldViable)
 		{
-			float heldScore = WeaponScore(active->id);
-			float wantScore = WeaponScore(wantId);
+			float heldScore = WeaponScore(bot, active->id);
+			float wantScore = WeaponScore(bot, wantId);
 
 			if (wantScore < heldScore)
 				return;
@@ -2134,7 +2152,7 @@ static bool DropIntent(CBot &bot)
 	int dropped = fire.throwId;
 	fire.throwId = 0;
 	++fire.throwDrops;
-	fire.nextHeardTime = gpGlobals->time + RANDOM_FLOAT(kHeardCooldownMin, kHeardCooldownMax);
+	fire.nextHeardTime = gpGlobals->time + HeardCooldown(bot);
 	if (bot.combat.active)
 	{
 		fire.throwBan = true;
@@ -2473,6 +2491,12 @@ void Think(CBot &bot)
 			++fire.duels;
 			return;
 		}
+	}
+
+	if (active && IsMeleeId(active->id) && BotCombat::Dueling(bot) && BotTrait::Has(bot, BotTrait::SLASHER))
+	{
+		TryKeep(bot, *active, basePoint, baseVel, eye, dist, rise, holding, false, triedBoth);
+		return;
 	}
 
 	if (active && TryKeep(bot, *active, basePoint, baseVel, eye, dist, rise, holding, true,
