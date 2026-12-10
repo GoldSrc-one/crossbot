@@ -225,7 +225,7 @@ shooting, live clip and ammo. See `doc/combat.md`, `bot_fire.cpp`.
   but not seen; `harmveto=` counts heard arcs refused because the blast would hurt the bot as much as the
   enemy or more.
 - `wallbangs=` and `gaussjumps=` (`doc/combat.md`, "Wall-banging"); `spreadwaits=` and `bracewaits=`
-  (`doc/combat.md`, "The CS spread gate").
+  (`doc/combat.md`, "The CS spread gate"); `airwaits=` (`doc/combat.md`, "The airborne gate").
 - `why` values worth knowing: `primed`, `guiding` (the two commits, seen from the trigger),
   `splash-self` (the direct-fire twin of `arc-self`, refusing a rocket rather than a shell), `arc-harm`,
   `heard` (switching to a throwable for a heard throw), `drawing` (grenade deploy), `throw-blocked` (a
@@ -381,6 +381,9 @@ Each one turns a whole feature off, so a run can tell "this feature is wrong" fr
   Default 1; 0 gives no `fetch` for them and vetoes the bomb in the gather scan, so a bot stays off a
   payload it may not take. Hostages are unaffected. `crossbot_menu.amxx`'s "Prevent bots picking up bombs
   and flags" vote sets it and blocks those touches while it is 0.
+- `crossbot_hunt` — on a `cstrike` map with no objective left, bots stalk the enemy (bots first, then
+  humans) from outside its view instead of roaming. Default 1; independent of `crossbot_revenge`
+  (`doc/goals.md`, "Hunt").
 - `crossbot_tactics` — camp-spot tactics for `support` and `defend` goals. Default 1; 0 keeps the intents
   but never picks a spot (`doc/goals.md`, `bot_tactics.cpp`).
 - `crossbot_snipe` — sniper posts: a bot with a long-range weapon that is not its team's closest to the
@@ -433,9 +436,9 @@ The ladder and every tier value are in `doc/difficulty.md`.
   modelled on the CS bot's `cv_bot_difficulty`.
 - `crossbot_aim_delay` — reaction delay in seconds, clamped [0, 0.5]. **Tier:** a per-engagement roll
   inside the tier's band; `>= 0` pins a fixed value. Inert without `crossbot_sense`.
-- `crossbot_notice` — how long a seen enemy takes to notice: `dist * tan(offAxis) * scale / 1000` seconds,
-  so 1 means 45 degrees at 1000 units takes 1 s. **Tier** (1.5 / 1 / 0.75 / 0.5); 0 is instant
-  (`doc/perception.md`, "Notice delay").
+- `crossbot_notice` — how long a seen enemy takes to notice: `dist * tan(offAxis) * scale / 1000` seconds
+  plus a human's ping, so 1 means 45 degrees at 1000 units takes 1 s. **Tier** (1.5 / 1 / 0.75 / 0.5);
+  0 is instant except for the ping (`doc/perception.md`, "Notice delay").
 - `crossbot_aim_gain` — spread of the motor gain mismatch rolled per flick, clamped [0, 0.5]. **Tier**
   (0.25 easy down to 0.05 expert). The hand moves `step * gain` with gain in `[1 - s, 1 + s/2]` while the
   efference copy records `step`, so the miss is seen one reaction time later and corrected. Active only

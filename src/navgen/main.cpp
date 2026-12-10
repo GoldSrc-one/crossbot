@@ -1594,10 +1594,6 @@ int main(int argc, char **argv)
 			? navgen::PassableSet()
 			: navgen::ExtractPassableVolumes(bsp, entities, navgen::kHullHuman, elevators.claimedEntities);
 
-	blockers.insert(blockers.end(), duckPassables.impassable.begin(), duckPassables.impassable.end());
-	standBlockers.insert(standBlockers.end(), standPassables.impassable.begin(),
-			standPassables.impassable.end());
-
 		navgen::AirmoveWorlds airmoveWorlds =
 			navgen::BuildAirmoveWorlds(elevators, blockers, standBlockers);
 
@@ -1806,12 +1802,10 @@ int main(int argc, char **argv)
 			std::printf("%s: %zu func_ladder volumes carved out of the walkable leaves\n",
 				bspPath.c_str(), duckLadders.size());
 
-		if (!duckPassables.passable.empty() || !duckPassables.impassable.empty())
+		if (!duckPassables.passable.empty())
 		{
-			std::printf("%s: %zu passable entities split out %zu door/breakable/barrier leaves, %zu impassable "
-				"entities carved\n",
-				bspPath.c_str(), duckPassables.passable.size(), passableLeaves,
-				duckPassables.impassable.size());
+			std::printf("%s: %zu passable entities split out %zu door/breakable/barrier leaves\n",
+				bspPath.c_str(), duckPassables.passable.size(), passableLeaves);
 		}
 
 		size_t driftSplitLeaves = 0;

@@ -1334,7 +1334,7 @@ void PrintFireStatus()
 			"stickyshots=%d uphill=%d selfveto=%d aimveto=%d spreadwaits=%d targetaims=%d "
 			"switches=%d reloads=%d emptyswitch=%d idleswitch=%d "
 			"idlereload=%d ambush=%d duel=%d heard=%d harmveto=%d intent=%d dropped=%d banned=%d "
-			"spinups=%d lasers=%d braces=%d bracing=%d bracewaits=%d "
+			"spinups=%d lasers=%d braces=%d bracing=%d bracewaits=%d airwaits=%d "
 			"gaussjumps=%d wallbangs=%d target=%s\n",
 			bot.name, heldBuf, fire.zoomed ? 1 : 0, BotFire::ModeName(fire.mode), fire.lastReason,
 			ammoBuf, aimBuf, BotFire::CommitName(fire.commit), held, fire.shots,
@@ -1344,7 +1344,7 @@ void PrintFireStatus()
 			fire.switches, fire.reloads,
 			fire.emptySwitches, fire.idleSwitches, fire.idleReloads, fire.ambushes, fire.duels,
 			fire.heardThrows, fire.harmVetoes, fire.throwId, fire.throwDrops, BotFire::ThrowBanned(bot) ? 1 : 0,
-			fire.spinups, fire.lasers, fire.braces, fire.bracing, fire.braceWaits, fire.gaussJumps, fire.wallbangs,
+			fire.spinups, fire.lasers, fire.braces, fire.bracing, fire.braceWaits, fire.airWaits, fire.gaussJumps, fire.wallbangs,
 			target ? CBotTargetNameOf(target) : "-");
 		SERVER_PRINT(line);
 	}

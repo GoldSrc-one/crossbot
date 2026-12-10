@@ -88,7 +88,7 @@ if(MSVC)
 
     target_sources(crossbot_mm PRIVATE ${CMAKE_SOURCE_DIR}/src/meta/crossbot.def)
 else()
-    target_compile_options(crossbot_mm PRIVATE -m32 -Wall -fno-rtti)
+    target_compile_options(crossbot_mm PRIVATE -m32 -Wall -fno-rtti -fno-strict-aliasing)
     target_link_options(crossbot_mm PRIVATE -m32 -static-libgcc -static-libstdc++)
     target_compile_definitions(crossbot_mm PRIVATE linux __linux__)
     if(NOT CROSSBOT_STANDALONE)
@@ -162,7 +162,7 @@ if(MSVC)
 else()
     # msvc takes any intrinsic, gcc needs the levels enabled: clipnode_tree uses SSSE3 shuffles, SSE4.1 blends and popcnt
     # (it checks the cpu before taking that path)
-    target_compile_options(navgen PRIVATE -Wall -msse4.1 -mpopcnt)
+    target_compile_options(navgen PRIVATE -Wall -msse4.1 -mpopcnt -fno-strict-aliasing)
 endif()
 
 endif() # CROSSBOT_64BIT

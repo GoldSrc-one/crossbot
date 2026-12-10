@@ -670,6 +670,15 @@ namespace
 			need = dist * (sqrtf(1.f - c * c) / c + kShadowAxis * (1.f - vis)) / vis *
 				BotDiff::NoticeScale(bot) / kNoticeUnits;
 		}
+
+		int idx = ENTINDEX(seen);
+		if (idx >= 1 && idx <= gpGlobals->maxClients)
+		{
+			int ping = 0;
+			int loss = 0;
+			g_engfuncs.pfnGetPlayerStats(seen, &ping, &loss);
+			need += ping * 0.001f;
+		}
 		slot.need = need;
 
 		if (need <= 0.f)

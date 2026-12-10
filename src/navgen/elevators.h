@@ -28,6 +28,7 @@ enum ElevatorReject : uint8_t
 	ELEV_FOOTPRINT      = 4,
 	ELEV_NO_TRAVEL      = 5,
 	ELEV_SHAFT_OVERLAP  = 6,
+	ELEV_NO_ACTIVATOR   = 7,
 };
 
 const char *ElevatorRejectReason(uint8_t reject);

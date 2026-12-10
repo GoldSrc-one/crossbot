@@ -53,6 +53,8 @@ const WeaponSpec *DOD_WeaponSlot(int slot);
 
 DODRecoil DOD_Recoil(int id);
 
+float DOD_AirCone(int id);
+
 bool DOD_IsRocket(int id);
 
 bool DOD_IsSandbagGun(int id);

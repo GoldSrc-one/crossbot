@@ -73,6 +73,7 @@ struct Tables
 	std::vector<Spawn> spawns;
 	std::vector<Sandbag> sandbags;
 	bool detpackMap = false;
+	bool hunt = false;
 };
 
 inline int TeamBit(int team)
@@ -87,6 +88,8 @@ void ForgetMap();
 bool Enabled();
 
 bool Active();
+
+bool Respawns();
 
 void Refresh(bool force = false);
 

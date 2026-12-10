@@ -479,8 +479,9 @@ An air move baked for another gravity simply does not exist for the bot. The liv
 
 ### Barriers
 
-A `NAV_AREA_BARRIER` area is the inside of a wall the map removes or raises on its own: a named
-`func_wall_toggle`, or a DoD explosives-only breakable (`doc/navgen.md`, "Barriers split too"). `LiveBlocks`
+A `NAV_AREA_BARRIER` area is the inside of a wall the map removes or moves on its own: a named
+`func_wall_toggle`, a door only map logic opens or closes, or a DoD explosives-only breakable
+(`doc/navgen.md`, "Barriers split too"). `LiveBlocks`
 (`nav_path.cpp`) drops every connection with a barred area at either end, in `BuildGraph` and in the
 `AreaCosts` Dijkstra, beside the live water rule. `Nav::AreaBarred` is two cases: the area is a barrier that
 is closed, or its floor rests on a barrier (`barrierFloor`) that is open. Goal selection prunes by `AreaCosts`, so a goal behind a
@@ -488,7 +489,10 @@ closed barrier is unreachable before any plan is started, and becomes reachable 
 
 `Nav::BarrierClosed` (`nav_barrier.cpp`) refreshes once per server frame. A barrier is closed while a live
 entity with `pev->model` equal to its `*N` **and** `absmin`/`absmax` overlapping its baked bounds is not
-`SOLID_NOT`; no such entity means open (a blown breakable is freed). The model index is the only key the BSP
+`SOLID_NOT` and its box still covers at least half the baked box's volume (`Stands`); no such entity means
+open (a blown breakable is freed). The volume test is for doors: an opened door is moved, not removed or
+made non-solid, and one with a positive `lip` still overlaps its doorway by that lip. Half is where a
+sliding door's gap passes the midpoint, and a rotated door keeps only `depth / width` of its box. The model index is the only key the BSP
 lump and the live entity share, and the bounds test is what makes it safe: 35 brush models in installed maps
 are shared by several entities (`hl_c5_b` `*174` by ten `func_button`s), an edict slot is reused after a
 removal, and a `.ent` override can move a brush. The cached edict is re-checked every refresh and a rescan

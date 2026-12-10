@@ -39,6 +39,7 @@ namespace
 	constexpr float kBiasFloor = 2.f;
 	constexpr float kWalkFloor = 2.f;
 	constexpr float kCrowdRadius = 1024.f;
+	constexpr float kFacingFloor = 0.05f;
 	constexpr float kDeployBonus = 10.f;
 	constexpr float kSupportHoldMax = 10.f;
 	constexpr float kDefendHoldMin = 5.f;
@@ -61,6 +62,7 @@ namespace
 
 	std::unordered_map<int, std::vector<float>> g_teamFields;
 	uint32_t g_teamFieldsGeneration = 0;
+	uint32_t g_teamFieldsSpawns = 0;
 	struct OverlookSet
 	{
 		Vector point;
@@ -78,6 +80,7 @@ namespace
 	{
 		int campIndex = -1;
 		int slot = -1;
+		float in = 0.f;
 		float out = 0.f;
 		float runner = 0.f;
 		float fit = 1.f;
@@ -113,10 +116,17 @@ namespace
 	const std::vector<float> &TeamField(const Nav::NavMesh &mesh, int team)
 	{
 		uint32_t generation = Nav::BarrierGeneration(mesh);
-		if (generation != g_teamFieldsGeneration)
+		uint32_t spawns = 0;
+		for (const Objectives::Spawn &spawn : Objectives::Get().spawns)
+		{
+			edict_t *ent = spawn.ent.Get();
+			spawns = spawns * 31u + static_cast<uint32_t>((ent ? ENTINDEX(ent) : 0) * 4 + spawn.team);
+		}
+		if (generation != g_teamFieldsGeneration || spawns != g_teamFieldsSpawns)
 		{
 			g_teamFields.clear();
 			g_teamFieldsGeneration = generation;
+			g_teamFieldsSpawns = spawns;
 		}
 
 		auto it = g_teamFields.find(team);
@@ -150,13 +160,18 @@ namespace
 		std::vector<edict_t *> friends;
 		std::vector<float> weights;
 		float total = 0.f;
+		MAKE_VECTORS(bot.pEdict->v.v_angle);
+		Vector forward = gpGlobals->v_forward;
 		for (int i = 1; i <= gpGlobals->maxClients; ++i)
 		{
 			edict_t *ent = g_engfuncs.pfnPEntityOfEntIndex(i);
 			if (!LiveFriend(bot, ent))
 				continue;
 
-			float w = Weight((ent->v.origin - bot.pEdict->v.origin).Length() / NavAStar::kNavRunSpeed);
+			Vector to = ent->v.origin - bot.pEdict->v.origin;
+			float dist = to.Length();
+			float facing = dist > 0.001f ? 0.5f * (1.f + DotProduct(forward, to * (1.f / dist))) : 1.f;
+			float w = Weight(dist / NavAStar::kNavRunSpeed) * std::max(facing, kFacingFloor);
 			friends.push_back(ent);
 			weights.push_back(w);
 			total += w;
@@ -568,7 +583,7 @@ bool Pick(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &fromBot
 		EnemyField(bot, mesh, runnerField);
 		from = &runnerField;
 		runnerToTarget = At(runnerField, target.areaId);
-		clock = gpGlobals->time - bot.strat.spawnTime;
+		clock = Objectives::Respawns() ? 0.f : gpGlobals->time - bot.strat.spawnTime;
 	}
 	else if (!bot.camp.scared && support && camper)
 	{
@@ -605,11 +620,39 @@ bool Pick(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &fromBot
 
 			Choice c;
 			c.campIndex = static_cast<int>(i);
+			c.in = in;
 			c.out = out;
 			c.runner = r;
 			c.fit = Fit(range, camp);
 			c.weight = Worth(bot, camp, c.fit, out);
 			choices.push_back(c);
+		}
+	}
+
+	edict_t *backup = nullptr;
+	bool frontline = false;
+	if (defend && !choices.empty())
+	{
+		uint32_t backupArea = 0;
+		edict_t *rolled = PickFriend(bot);
+		float backupIn = Nav::kUnreachableSeconds;
+		if (rolled && AreaOf(mesh, rolled->v.origin, backupArea))
+			backupIn = At(toTarget, static_cast<int>(backupArea));
+		if (backupIn < Nav::kUnreachableSeconds)
+		{
+			std::vector<Choice> past;
+			for (const Choice &c : choices)
+			{
+				if (c.in > backupIn)
+					past.push_back(c);
+			}
+			if (past.empty())
+				frontline = true;
+			else
+			{
+				backup = rolled;
+				choices.swap(past);
+			}
 		}
 	}
 
@@ -638,9 +681,10 @@ bool Pick(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &fromBot
 	BotCamp::CommitTimed(bot, mesh, c.campIndex, hold, c.runner, c.out, clock + kMargin);
 
 	if (defend)
-		BOT_VLOG("CrossBot: %s guards %s at spot %d (%.1fs, enemy %.1fs, %.0fs into its life, score %.1f, fit %.2f), "
-			"holding %.1fs\n", bot.name, CBotTargetNameOf(targetEnt), c.campIndex, c.out, c.runner, clock, camp.score,
-			c.fit, bot.camp.spot.holdFor);
+		BOT_VLOG("CrossBot: %s guards %s at spot %d%s%s (%.1fs, enemy %.1fs, %.0fs into its life, score %.1f, fit %.2f), "
+			"holding %.1fs%s\n", bot.name, CBotTargetNameOf(targetEnt), c.campIndex, backup ? " ahead of " : "",
+			backup ? CBotPlayerNameOf(backup) : "", c.out, c.runner, clock, camp.score, c.fit, bot.camp.spot.holdFor,
+			frontline ? ", front line" : "");
 	else
 		BOT_VLOG("CrossBot: %s supports %s toward %s, camps at spot %d (%.1fs, runner %.1fs, score %.1f, fit %.2f), "
 			"holding %.1fs\n", bot.name, CBotPlayerNameOf(runner), CBotTargetNameOf(targetEnt), c.campIndex, c.out,

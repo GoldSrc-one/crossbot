@@ -60,6 +60,9 @@ struct BotRevenge
 	int areaId = -1;
 	int campIndex = -1;
 	Vector dest;
+	bool hunt = false;
+	bool open = false;
+	CBotEntHandle prey;
 };
 
 struct BotAirmoveArc

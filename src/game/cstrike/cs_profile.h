@@ -14,6 +14,7 @@ public:
 	bool StartAbility(CBot &bot, const char *name, const char *arg, edict_t *target) const override;
 	unsigned short FireToggle(const CBot &bot, bool firing) const override;
 	bool SpreadWide(edict_t *player, int id, void *weapon, float limit, float &ready) const override;
+	bool AirWide(edict_t *player, int id, void *weapon, float limit) const override;
 	bool BraceSpeed(edict_t *player, int id, void *weapon, float limit, float &speed) const override;
 	bool ItemUsable(edict_t *player, edict_t *item) const override;
 	float CreepSpeed() const override { return 130.f; }

@@ -61,6 +61,7 @@ struct CSSpread
 	float recover;
 	float floor;
 	float unzoomed;
+	float airA, airB;
 };
 
 const CSSpread *CS_Spread(int id);

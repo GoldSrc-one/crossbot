@@ -7,6 +7,7 @@
 #include "bot_headcrab.h"
 #include "bot.h"
 #include "bot_aim.h"
+#include "bot_camp.h"
 #include "bot_log.h"
 #include "bot_move.h"
 #include "bot_move_nav.h"
@@ -24,12 +25,13 @@ namespace
 	constexpr float kRideGrace = 1.f;
 	constexpr float kRideCorrect = 4.f;
 	constexpr float kStandHalf = 36.f;
+	constexpr float kDuckHalf = 18.f;
 	constexpr float kHeadSlack = 2.f;
 	constexpr float kProgressStep = 8.f;
 	constexpr float kGiveUp = 4.f;
 	constexpr float kRetry = 5.f;
 	constexpr float kArcSeconds = 1.f;
-	constexpr int kHullHuman = 1;
+	constexpr int kHullDuck = 3;
 
 	bool Live(edict_t *ent)
 	{
@@ -76,13 +78,13 @@ namespace
 	{
 		edict_t *me = bot.pEdict;
 		float speed = Vector(me->v.velocity.x, me->v.velocity.y, 0.f).Length();
-		Bot_SimulateAirmoveArc(me, me->v.origin, nullptr, yaw, speed, true, kHullHuman, 0.f, kArcSeconds,
+		Bot_SimulateAirmoveArc(me, me->v.origin, nullptr, yaw, speed, true, kHullDuck, 0.f, kArcSeconds,
 			bot.probeArc);
 		for (const Vector &p : bot.probeArc.points)
 		{
 			if (Dist2D(p, target->v.origin) > kContact)
 				continue;
-			return p.z - kStandHalf >= target->v.absmax.z - kHeadSlack;
+			return p.z - kDuckHalf >= target->v.absmax.z - kHeadSlack;
 		}
 		return false;
 	}
@@ -121,7 +123,7 @@ bool Run(CBot &bot)
 		bot.crabOnTop = now;
 	}
 	bool riding = target && (onTop || (now - bot.crabOnTop < kRideGrace &&
-		Dist2D(me->v.origin, target->v.origin) < kContact && me->v.origin.z - kStandHalf >= target->v.absmax.z - kHeadSlack));
+		Dist2D(me->v.origin, target->v.origin) < kContact && me->v.absmin.z >= target->v.absmax.z - kHeadSlack));
 
 	if (!riding)
 	{
@@ -133,12 +135,13 @@ bool Run(CBot &bot)
 			Drop(bot, "no way up", kRetry);
 		target = bot.crabTarget.Get();
 
-		if (!target && now >= bot.crabNextScan)
+		if (!target && now >= bot.crabNextScan && !bot.camp.directed)
 		{
 			bot.crabNextScan = now + kScanInterval;
 			target = Pick(bot);
 			if (target)
 			{
+				BotCamp::Leave(bot, "headcrab");
 				bot.crabTarget.Set(target);
 				bot.crabProgressTime = now;
 				bot.crabBestDist = kScanRadius * 2.f;
@@ -178,8 +181,10 @@ bool Run(CBot &bot)
 		}
 		wish = dist > 0.001f ? to * (maxSpeed / dist) : Vector(0.f, 0.f, 0.f);
 		float toYaw = atan2f(to.y, to.x) * (180.f / NavMath::kPiF);
-		if (dist <= kJumpRange && (me->v.flags & FL_ONGROUND) != 0 && ArcOverHead(bot, target, toYaw))
-			buttons |= IN_JUMP;
+		if ((me->v.flags & FL_ONGROUND) == 0)
+			buttons |= IN_DUCK;
+		else if (dist <= kJumpRange && ArcOverHead(bot, target, toYaw))
+			buttons |= IN_JUMP | IN_DUCK;
 	}
 
 	float fmove = 0.f, smove = 0.f;

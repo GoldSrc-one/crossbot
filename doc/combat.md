@@ -362,8 +362,8 @@ What the gate relies on, from ReGameDLL (`wpn_shared/*.cpp`, `weapons.cpp`, `cba
 - **Pistols** (`spread = a + b * (1 - acc)`): each shot moves `acc` by `-(T - gap) * r`, clamped to
   [floor, base]. Any gap under T drains toward the floor; T or more keeps base. The gate never holds
   while the floor cone fits; otherwise it holds each shot until `m_flLastFire + T` (0.275-0.4 s).
-- When even the resting cone is too wide (rifles above their move threshold, anything airborne) the
-  gate stays open and the bot sprays.
+- When even the resting cone is too wide (rifles above their move threshold) the gate stays open and
+  the bot sprays. Airborne shots are the airborne gate's (below).
 
 Coefficients live in `kSpreads` (`cs_weapons.cpp`) from each weapon's `PrimaryAttack`, with branches
 chosen in the weapon's order. USP and M4A1 use unsilenced numbers and the Glock semi-auto, because the
@@ -374,6 +374,34 @@ Once a hold ends the bot fires whatever the cone; the gate can close again only 
 (`spreadClip`), so a bot that stopped waiting early (easy 37.5% of the time, normal 25%) fires one
 sloppy shot instead of being locked back into waiting. A `spreadUntil` more than `kSpreadMaxWait`
 ahead is a previous map's clock and is ignored.
+
+### The airborne gate
+
+`IGameProfile::AirWide` answers whether a shot in the air would be wasted. On a ray mode that is on
+target (or sticky), a yes clears the shot (`why=airborne`, counted in `airwaits=`). It runs for charge
+modes too: `ChargeButtons` then keeps holding the charge to the landing. Three games punish air shots:
+
+- **CS**: each `PrimaryAttack` has its own `!(flags & FL_ONGROUND)` cone (ReGameDLL `wpn_shared`). The
+  `kSpreads` row carries it as `airA + airB * acc` (a negative `airB` is the pistols' and SG550's
+  `k * (1 - acc)`), plus `unzoomed` when not zoomed. The bot holds when that cone exceeds the spread
+  gate's `limit`. At expert against a 32 u target the air cone fits to about: AK at base 0.12, 133 u;
+  Deagle 0.15, 107 u; AWP 0.85, 19 u.
+- **DoD**: every gun adds `accuracy_penalty` above 45 u/s 3-D (`garand.cpp`, `bipod.cpp` when not
+  deployed), which a jump always passes. `DOD_AirCone` holds `base_accuracy + accuracy_penalty` per gun,
+  read from the live `dod.so` `P_WpnInfo` (it matches the SDK). The unzoomed base is used even when
+  zoomed, one number per gun: a zoomed scoped rifle really has 0.104, not 0.16, so the bot holds a little
+  more than it has to. Fits at expert: Garand 0.116, 138 u; MG42 0.3, 53 u. `FireBulletsNC` draws like CS.
+- **TFC**: the sniper rifle cannot fire in the air at all; a release there prints `#Sniper_cantfire` and
+  loses the charge (`tf_wpn_srifle.cpp`), so `AirWide` is always yes for it while airborne.
+
+HL, OP4, Blue Shift, DMC and Ricochet use fixed cones; their profiles keep the default no.
+`crossbot_spread_fit 0` turns the CS and DoD gates off with the rest of the spread gates; the TFC rule
+stays.
+
+Measured (traits on, 170 s, 2026-12-09): 2 `jumper` + 6 neutral CS bots on fy_iceworld and fy_snow,
+jumpers `airwaits` 3-5 each with 3-6 shots, neutrals 0; TFC casbah snipers `airwaits` 4 and 1 with
+charged shots and no wasted release; HL crossfire jumpers 0 with 19 and 56 shots; CS fy_snow with
+`crossbot_spread_fit 0`, 0.
 
 Shots per burst at 1024 u against a 32 u target, standing:
 

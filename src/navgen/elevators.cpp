@@ -195,6 +195,8 @@ uint8_t ClassifyMover(const BspFile &bsp, const std::vector<Entity> &entities, s
 	if (!mover.targetname.empty())
 	{
 		CollectActivatorsFor(bsp, entities, mover.targetname, mover.activators);
+		if (mover.activators.empty())
+			return ELEV_NO_ACTIVATOR;
 		for (const ActivatorVolume &act : mover.activators)
 		{
 			if (mover.activation == crossbot_nav::ACT_NONE)
@@ -409,6 +411,8 @@ const char *ElevatorRejectReason(uint8_t reject)
 		return "rejected: zero travel";
 	case ELEV_SHAFT_OVERLAP:
 		return "rejected: shaft overlaps an earlier elevator";
+	case ELEV_NO_ACTIVATOR:
+		return "rejected: named but nothing a player touches moves it";
 	}
 	return "rejected: unknown";
 }

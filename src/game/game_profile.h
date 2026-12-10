@@ -166,6 +166,8 @@ public:
 
 	virtual bool SpreadWide(edict_t *, int, void *, float, float &) const { return false; }
 
+	virtual bool AirWide(edict_t *, int, void *, float) const { return false; }
+
 	virtual bool BraceSpeed(edict_t *, int, void *, float, float &) const { return false; }
 
 	virtual bool Penetrates(const CBot &, int, const Vector &, const Vector &, float) const { return false; }

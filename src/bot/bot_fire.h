@@ -100,6 +100,8 @@ struct State
 	int spreadWaits = 0;
 	int braceWaits = 0;
 	bool braceHolding = false;
+	int airWaits = 0;
+	bool airHolding = false;
 	float spreadUntil = 0.f;
 	int spreadClip = -1;
 	int targetAims = 0;
@@ -196,6 +198,8 @@ unsigned short Buttons(CBot &bot, const Vector &angles);
 bool Brace(CBot &bot, unsigned short buttons, bool &duck, bool &stanceOnly, float &cap);
 
 bool BraceCreep(const CBot &bot);
+
+bool Footing(const CBot &bot, unsigned short buttons);
 
 const char *ModeName(Mode mode);
 

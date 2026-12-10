@@ -427,7 +427,8 @@ time. Carving them disconnects the graph: the doorway becomes a hole between two
 kept 3 of 9 areas that way).
 
 **Barriers split too, and the runtime decides whether they stand.** A named `func_wall_toggle` (either
-start state) and, on a DoD map, a `func_breakable` only explosives can destroy are split the same way into
+start state), a door only map logic moves (below), and, on a DoD map, a `func_breakable` only explosives
+can destroy are split the same way into
 an area tagged `NAV_AREA_BARRIER`, with no activation and no opening time. Nothing a bot does opens one:
 the map does, when an objective is taken or a scripted event fires. The writer gives each barrier entity a
 `NavBarrierRecord` (brush model index and world bounds) and its areas the record's index. At runtime
@@ -453,8 +454,8 @@ hull (human: ±16 XY, ±36 Z; duck: ±16 XY, ±18 Z), translate by the entity or
 
 ### ExtractPassableVolumes
 
-Same volume extraction, plus the classification of how the bot gets through. It returns a `PassableSet`:
-what it can classify goes in `passable`, what it cannot goes in `impassable` and joins the carve list.
+Same volume extraction, plus the classification of how the bot gets through. It returns a `PassableSet`;
+nothing it sees is carved.
 
 - **No `targetname`, not trigger-only** → `ACT_NONE`, walk straight through. Trigger-only is
   `SF_BREAK_TRIGGER_ONLY` (1) for breakables, `SF_DOOR_USE_ONLY` (256) for doors.
@@ -464,14 +465,21 @@ what it can classify goes in `passable`, what it cannot goes in `impassable` and
   `trigger_relay` / `multi_manager` hop. Each becomes an `ActivatorVolume` with the **raw** model AABB
   (unexpanded: button range and trigger touch need different expansions) and the model centre. The area's
   activation is `ACT_BUTTON` if any activator is a button, else `ACT_TRIGGER`.
-- **Named door, no activator at all** → impassable, carved like a wall, so whatever is behind it prunes out and
-  pruning reports honestly that there is no way through. **A named trigger-only breakable with no activator**
-  is a barrier instead: only map logic can break it (dod_charlie's `midnest_boom` sandbags `*213`/`*253`, blown
-  by the capture), and breaking removes it, which the barrier check sees. **A named breakable a player can
-  break** is an ordinary breakable whatever its activators (hl_c6's `crate_barrier`, spawnflags 256): the bot
-  breaks it like any other. A door that map logic opens is moved, not removed, so it stays carved. A door whose activators exist but are
-  unreachable is *not* carved: it keeps its area and gets blocked detour entries instead.
-- **`SF_DOOR_START_OPEN` / `SF_DOOR_PASSABLE`** never occupy their brush space: neither carved nor split.
+- **Named door or named trigger-only breakable, no activator at all** → barrier: only map logic moves it,
+  and the runtime watches for that. dustbowl's attacker gates are all of this kind: `gate_1` opens from a
+  `trigger_auto` → `multi_manager` 90 s into the map, `gate_3` and `gate_5` from the TFC capture goals
+  (`i_t_g`) 90 s after each capture. dod_charlie's `midnest_boom` sandbags `*213`/`*253` are blown by the
+  capture. Carved instead, the gate was a wall for the whole map: blue spawned behind `gate_1` with no route
+  to anything (`debug path: no route` from its spawn to capture point 1) and stood still all round.
+  **A named breakable a player can break** is an ordinary breakable whatever its activators (hl_c6's
+  `crate_barrier`, spawnflags 256): the bot breaks it like any other. A door whose activators exist but are
+  unreachable keeps its door area and gets blocked detour entries instead.
+- **`SF_DOOR_PASSABLE`** and an **unnamed `SF_DOOR_START_OPEN`** door never occupy their brush space:
+  neither carved nor split.
+- **Named `SF_DOOR_START_OPEN` door** → barrier. Map logic closes it, and its compiled brush is the closed
+  position (`CBaseDoor::Spawn` moves it open), which is what the barrier bakes. dustbowl's `gate_2` and
+  `gate_4` shut behind the attackers 4 s after each capture; skipped as always open, bots routed back to
+  them and stood against the grate.
 - **DoD breakables a bot cannot break** → barrier. `dod.fgd` flags 8 (only grenades), 64 (object cap /
   TNT only), 256 (bazooka or grenades), 512 (only bazooka). Applied only on maps with
   `info_player_allies` / `info_player_axis`, because HL reads 256 as instant crowbar. The route through the
@@ -560,12 +568,16 @@ and the pit column's floor becomes the platform top instead of the real pit floo
 
 ### Classification
 
-Both tests are required; failing either leaves the entity on the door path.
+All three tests are required; failing any leaves the entity on the door path.
 
 1. classname `func_door` (not `func_door_rotating`) or `func_plat`, and `|movedir.z| > kFloorNormalZ` with
    the other two components under `kElevatorAxisEpsilon`. Pure translation only: `TraceHullWithEntities`
    translates a blocker by its `origin` and cannot rotate a clipnode tree.
 2. footprint at least `kElevatorMinFootprint` (48) in **both** horizontal axes.
+3. a named mover has at least one activator from `CollectActivatorsFor` (`ELEV_NO_ACTIVATOR`). A lift no
+   player can call is a gate or scenery; on the door path it becomes a barrier. dustbowl's `gate_2` brush
+   `*76` is 136 × 76 and passed the footprint test, so it became a lift instead of a barrier, and a bot
+   that routed back through it sat against the risen gate with no live connection out of its area.
 
 Movedir alone separates nothing: every `func_door` in `test9_door`, `test10_doorbutton`,
 `test11_doorbutton2` and `test20_doortrigger` also has `angles "-90 0 0"` and moves straight up. Those doors
@@ -716,7 +728,7 @@ is the seam that matters once you have ridden up, so `BuildElevatorConnections` 
   per configuration, keeping only pairs that touch that mover's stops; such an edge would also need
   `BuildActivationDetours` extended past its walk-and-ride entry check, since `PlanWalker::Cross` already
   rejects a non-walk, non-ride entry into a gated stop.
-- **A large ceiling-retracting door misclassifies.** A vertical door 48+ units in both axes that slides up
+- **A large ceiling-retracting door with an activator misclassifies.** A vertical door 48+ units in both axes that slides up
   into a recess becomes an elevator: its sweep is carved and the upper stop is unreachable inside the
   recess. A wasted area and a lost doorway, not a crash.
 - **`test18_elevator` depends on its 2-unit flushness.** The raised top lands at nav 16 against corridor

@@ -566,6 +566,13 @@ unsigned short CDODProfile::FireToggle(const CBot &bot, bool firing) const
 	return IN_ATTACK2;
 }
 
+bool CDODProfile::AirWide(edict_t *player, int id, void *, float limit) const
+{
+	if (!player || limit <= 0.f || (player->v.flags & FL_ONGROUND) || player->v.velocity.Length() <= 45.f)
+		return false;
+	return DOD_AirCone(id) > limit;
+}
+
 bool CDODProfile::Zoomed(edict_t *pEdict) const
 {
 	void *priv = CBotPrivateData(pEdict);

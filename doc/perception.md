@@ -682,6 +682,13 @@ sampled bone, so a bone just outside the cone gets a large but finite `need`.
 `scale` is `BotDiff::NoticeScale()`: `crossbot_notice`, or the tier (easy 1.5, normal 1.0, hard 0.75,
 expert 0.5). `crossbot_notice 0` makes acquisition instant.
 
+**A player's ping is added to `need`.** A human with ping X sees the world X ms late while the bot runs on
+the server with none, so the bot takes X ms longer to notice him. The ping is `pfnGetPlayerStats` (the
+client's latency, in ms) for any entity in the client index range. Bots read 0, because the engine zeroes a
+fake client's slot and never computes its latency, so bot-vs-bot is unchanged. Under `crossbot_notice 0` a
+human takes exactly his ping. A re-peek on a part-drained meter pays the ping in the same proportion as the
+rest of `need`.
+
 **One meter per enemy, draining, not resetting.** `sense.notices` holds `kNoticeSlots` (8)
 `{ ent, progress, need }`:
 

@@ -335,6 +335,15 @@ void Intents(const CBot &bot, std::vector<Intent> &out)
 		return;
 
 	const Objectives::Tables &tables = Objectives::Get();
+	if (tables.hunt && BotGoal::HuntEnabled())
+	{
+		for (const Objectives::Spawn &spawn : tables.spawns)
+		{
+			if (edict_t *ent = spawn.ent.Get())
+				Push(out, ent, ent->v.origin, false, KIND_ROAM, kRankIdle);
+		}
+		return;
+	}
 
 	std::vector<Held> held;
 	int sharedMine = 0;

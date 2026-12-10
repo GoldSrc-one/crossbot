@@ -2580,6 +2580,8 @@ static unsigned short IdleReloadButton(CBot &bot, const BotWeapon &w)
 unsigned short Buttons(CBot &bot, const Vector &angles)
 {
 	State &fire = bot.fire;
+	bool airWas = fire.airHolding;
+	fire.airHolding = false;
 
 	if (!Enabled() || !g_pGameProfile)
 		return 0;
@@ -2721,6 +2723,16 @@ unsigned short Buttons(CBot &bot, const Vector &angles)
 				stickyable = false;
 				fire.lastReason = "brace";
 			}
+			fire.airHolding = (onTarget || stickyable) &&
+				g_pGameProfile->AirWide(pEdict, w.id, w.priv, SpreadLimit(fire, eye));
+			if (fire.airHolding)
+			{
+				if (!airWas)
+					++fire.airWaits;
+				onTarget = false;
+				stickyable = false;
+				fire.lastReason = "airborne";
+			}
 		}
 	}
 
@@ -2771,6 +2783,22 @@ bool BraceCreep(const CBot &bot)
 
 	const WeaponSpec *spec = g_pGameProfile->GetWeaponSpec(inv.weapons[inv.activeIndex].id);
 	return spec && (spec->primary.quirks & WPN_Q_BRACE) != 0;
+}
+
+bool Footing(const CBot &bot, unsigned short buttons)
+{
+	const State &fire = bot.fire;
+	if (fire.bracing != 0 || fire.braceHolding || fire.airHolding)
+		return true;
+	if (fire.mode == MODE_NONE || (buttons & AttackButton(fire.mode)) == 0)
+		return false;
+
+	const BotInventory &inv = bot.inventory;
+	if (inv.activeIndex < 0 || inv.activeIndex >= inv.count)
+		return false;
+	const BotWeapon &w = inv.weapons[inv.activeIndex];
+	float timer = (fire.mode == MODE_SECONDARY) ? w.nextSecondaryAttack : w.nextPrimaryAttack;
+	return std::max(timer, inv.nextAttack) <= 0.f;
 }
 
 bool Brace(CBot &bot, unsigned short buttons, bool &duck, bool &stanceOnly, float &cap)

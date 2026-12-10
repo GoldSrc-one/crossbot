@@ -120,6 +120,46 @@ DODRecoil DOD_Recoil(int id)
 	}
 }
 
+float DOD_AirCone(int id)
+{
+	switch (id)
+	{
+	case DOD_COLT:
+	case DOD_LUGER:
+	case DOD_WEBLEY:
+		return 0.135f;
+	case DOD_GARAND:
+		return 0.116f;
+	case DOD_M1CARBINE:
+	case DOD_K43:
+		return 0.119f;
+	case DOD_KAR:
+	case DOD_ENFIELD:
+		return 0.164f;
+	case DOD_SCOPEDKAR:
+	case DOD_SPRING:
+		return 0.16f;
+	case DOD_SCOPEDENFIELD:
+		return 0.21f;
+	case DOD_THOMPSON:
+	case DOD_MP44:
+	case DOD_BAR:
+	case DOD_MP40:
+	case DOD_GREASEGUN:
+	case DOD_FG42:
+	case DOD_STEN:
+	case DOD_BREN:
+	case DOD_SCOPEDFG42:
+		return 0.125f;
+	case DOD_MG42:
+	case DOD_30CAL:
+	case DOD_MG34:
+		return 0.3f;
+	default:
+		return 0.f;
+	}
+}
+
 bool DOD_IsRocket(int id)
 {
 	return id == DOD_BAZOOKA || id == DOD_PSCHRECK || id == DOD_PIAT;

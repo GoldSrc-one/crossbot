@@ -905,8 +905,12 @@ PassableSet ExtractPassableVolumes(const BspFile &bsp, const std::vector<Entity>
 
 		bool isDoor = IsDoorClassname(classname);
 		int spawnflags = ParseInt(ent.Get("spawnflags"), 0);
+		std::string targetname = ent.Get("targetname");
+		bool startOpen = isDoor && (spawnflags & kSfDoorStartOpen) != 0;
 
-		if (isDoor && ((spawnflags & kSfDoorStartOpen) || (spawnflags & kSfDoorPassable)))
+		if (isDoor && (spawnflags & kSfDoorPassable))
+			continue;
+		if (startOpen && targetname.empty())
 			continue;
 
 		BlockingVolume vol;
@@ -933,7 +937,7 @@ PassableSet ExtractPassableVolumes(const BspFile &bsp, const std::vector<Entity>
 			result.passable.push_back(pass);
 		};
 
-		if (barrierWall || (dodMap && !isDoor && (spawnflags & kSfBreakDodExplosiveOnly) != 0))
+		if (barrierWall || startOpen || (dodMap && !isDoor && (spawnflags & kSfBreakDodExplosiveOnly) != 0))
 		{
 			pushBarrier();
 			continue;
@@ -944,7 +948,6 @@ PassableSet ExtractPassableVolumes(const BspFile &bsp, const std::vector<Entity>
 			: std::max(ParseDouble(ent.Get("health"), kDefaultBreakableHealth), kDefaultBreakableHealth) *
 				kBreakSecondsPerHealth;
 
-		std::string targetname = ent.Get("targetname");
 		bool triggerOnly = isDoor ? ((spawnflags & kSfDoorUseOnly) != 0)
 			: ((spawnflags & kSfBreakTriggerOnly) != 0);
 
@@ -974,9 +977,7 @@ PassableSet ExtractPassableVolumes(const BspFile &bsp, const std::vector<Entity>
 
 		if (pass.activators.empty())
 		{
-			if (isDoor)
-				result.impassable.push_back(vol);
-			else if (triggerOnly)
+			if (isDoor || triggerOnly)
 				pushBarrier();
 			else
 				result.passable.push_back(pass);

@@ -30,6 +30,7 @@ enum Reader
 };
 
 constexpr float kRefreshInterval = 1.f;
+constexpr float kHuntSettle = 3.f;
 constexpr size_t kGroupChars = 256;
 
 constexpr int kCsTerrorist = 2;
@@ -57,6 +58,7 @@ int g_owner = -1;
 MapOffsets g_off;
 Objectives::Tables g_tables;
 float g_nextRefresh = 0.f;
+float g_huntSince = -1.f;
 std::vector<std::string> g_groups;
 char g_status[768] = "CrossBot: objectives: no map\n";
 
@@ -224,7 +226,8 @@ void ReadCs()
 	bool rescueZones = g_tables.sites.size() > rescueFrom;
 
 	ForEach("func_vip_safetyzone", [&](edict_t *ent) { AddSite(ent, ct, t, kCsVip, 0); });
-	ForEach("func_escapezone", [&](edict_t *ent) { AddSite(ent, t, ct, 0, 0); });
+	bool escape = false;
+	ForEach("func_escapezone", [&](edict_t *ent) { AddSite(ent, t, ct, 0, 0); escape = true; });
 
 	bool hostages = false;
 	auto hostage = [&](edict_t *ent) {
@@ -254,25 +257,38 @@ void ReadCs()
 			AddPayload(ent, kCsC4, 0, t, ct).ownerOnly = true;
 	});
 
+	bool planted = false;
 	ForEach("grenade", [&](edict_t *ent) {
 		if (!Flag(ent, g_off.cs_grnIsC4))
 			return;
 
+		planted = true;
 		Objectives::Site &site = AddSite(ent, ct, t, 0, 0);
 		site.urgent = true;
 		site.buttons = IN_USE | IN_DUCK;
 		site.aim.Set(ent);
 	});
 
+	bool bomber = false;
 	ForEachPlayer([&](edict_t *player) {
 		if (Flag(player, g_off.cs_plrHasC4))
 			AddCarrier(player, kCsC4, 0, false, false);
 		if (Flag(player, g_off.cs_plrIsVIP))
 			AddCarrier(player, kCsVip, 0, true, false);
+		if (XPlay::OwnerOf(player) == g_owner && Teams::TeamOf(player) == kCsTerrorist)
+			bomber = true;
 	});
 
 	ForEach("info_player_deathmatch", [](edict_t *ent) { AddSpawn(ent, kCsTerrorist); });
 	ForEach("info_player_start", [](edict_t *ent) { AddSpawn(ent, kCsCT); });
+
+	bool idle = !escape && !planted && !hostages && g_tables.carriers.empty() &&
+		(g_tables.payloads.empty() || !bomber);
+	if (!idle)
+		g_huntSince = -1.f;
+	else if (g_huntSince < 0.f)
+		g_huntSince = gpGlobals->time;
+	g_tables.hunt = idle && gpGlobals->time - g_huntSince >= kHuntSettle;
 }
 
 bool DodMasterOpen(int master)
@@ -523,7 +539,8 @@ void ReadTfc()
 	auto spawn = [&](edict_t *ent) {
 		int team = Int(ent, g_off.tfc_teamNo);
 		allTeams |= TeamBit(team);
-		AddSpawn(ent, team);
+		if (Int(ent, g_off.tfc_goalState) != kTfcStateRemoved)
+			AddSpawn(ent, team);
 	};
 	ForEach("info_player_teamspawn", spawn);
 	ForEach("i_p_t", spawn);
@@ -592,7 +609,7 @@ void ReadTfc()
 			continue;
 
 		int team = TfcTeamCheck(ent, g_off.tfc_teamcheck, Int(ent, g_off.tfc_teamNo));
-		AddSite(ent, team ? TeamBit(team) : allTeams, 0, Int(ent, g_off.tfc_itemsAllowed),
+		AddSite(ent, team ? TeamBit(team) : allTeams, team ? allTeams & ~TeamBit(team) : 0, Int(ent, g_off.tfc_itemsAllowed),
 			Int(ent, g_off.tfc_hasItemFromGroup));
 	}
 }
@@ -605,6 +622,7 @@ void Rebuild()
 	g_tables.spawns.clear();
 	g_tables.sandbags.clear();
 	g_tables.detpackMap = false;
+	g_tables.hunt = false;
 
 	switch (g_reader)
 	{
@@ -642,6 +660,11 @@ bool Enabled()
 bool Active()
 {
 	return g_reader != READER_NONE && Enabled();
+}
+
+bool Respawns()
+{
+	return g_reader == READER_DOD || g_reader == READER_TFC;
 }
 
 void DetectMap()
@@ -685,6 +708,7 @@ void ForgetMap()
 	g_off = MapOffsets();
 	g_groups.clear();
 	g_nextRefresh = 0.f;
+	g_huntSince = -1.f;
 	g_tables = Tables();
 	snprintf(g_status, sizeof(g_status), "CrossBot: objectives: no map\n");
 }
@@ -788,9 +812,10 @@ void PrintStatus()
 		SERVER_PRINT(msg);
 	}
 
-	snprintf(msg, sizeof(msg), "CrossBot: %d sites, %d payloads, %d carriers, %d spawns\n",
+	snprintf(msg, sizeof(msg), "CrossBot: %d sites, %d payloads, %d carriers, %d spawns%s\n",
 		static_cast<int>(g_tables.sites.size()), static_cast<int>(g_tables.payloads.size()),
-		static_cast<int>(g_tables.carriers.size()), static_cast<int>(g_tables.spawns.size()));
+		static_cast<int>(g_tables.carriers.size()), static_cast<int>(g_tables.spawns.size()),
+		g_tables.hunt ? ", nothing left: hunt" : "");
 	SERVER_PRINT(msg);
 
 	if (const Nav::NavMesh *mesh = Nav::Get())

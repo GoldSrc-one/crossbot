@@ -64,6 +64,7 @@ each in its own compiler environment, then copies `crossbot_mm.dll` into `D:\hld
 
 `build.bat standalone` builds a CrossPlay-free plugin into `build-standalone\` and deploys nothing; that
 variant installs only under `D:\hlds\<game>\addons\crossbot\` (`doc/games.md`, "Standalone build").
+gcc builds need `-fno-strict-aliasing`: HLSDK's `Vector` copy constructor writes through `int *`, and gcc -O2 then reads the copy as uninitialized floats.
 
 The copy fails while a server holds the DLL, and a rerun reports `ninja: no work to do` yet still
 deploys. **Check for the `build.bat: deployed crossbot_mm.dll` line before believing any runtime result.**

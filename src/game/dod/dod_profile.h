@@ -15,6 +15,7 @@ public:
 	void MoveAdjust(CBot &bot, float &fmove, float &smove, unsigned short &buttons) const override;
 	unsigned short CreepButtons() const override { return IN_DUCK; }
 	bool BraceSpeed(edict_t *, int, void *, float, float &speed) const override { speed = 45.f; return true; }
+	bool AirWide(edict_t *player, int id, void *weapon, float limit) const override;
 	float MaxSpeed(edict_t *pEdict, float engineMax) const override;
 	bool CanDeploy(edict_t *pEdict) const override;
 	bool CanProne(edict_t *pEdict) const override;

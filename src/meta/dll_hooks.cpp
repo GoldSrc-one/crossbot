@@ -326,6 +326,12 @@ cvar_t g_revengeDebugCvar = {
 	FCVAR_SERVER
 };
 
+cvar_t g_huntCvar = {
+	"crossbot_hunt",
+	"1",
+	FCVAR_SERVER
+};
+
 cvar_t g_grenadeCvar = {
 	"crossbot_grenade",
 	"1",
@@ -456,6 +462,7 @@ void GameDLLInit()
 	g_engfuncs.pfnCvar_RegisterVariable(&g_revengeFovCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_revengeLosRadiusCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_revengeDebugCvar);
+	g_engfuncs.pfnCvar_RegisterVariable(&g_huntCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_deployCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_meleeOnlyCvar);
 	g_engfuncs.pfnCvar_RegisterVariable(&g_namePrefixCvar);

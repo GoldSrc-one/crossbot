@@ -406,6 +406,19 @@ bool CCSProfile::SpreadWide(edict_t *player, int id, void *weapon, float limit, 
 	return true;
 }
 
+bool CCSProfile::AirWide(edict_t *player, int id, void *weapon, float limit) const
+{
+	const CSSpread *s = CS_Spread(id);
+	if (!s || !player || !weapon || limit <= 0.f || (player->v.flags & FL_ONGROUND))
+		return false;
+
+	float acc = g_offsets->wpn_flAccuracy >= 0 ? GameData::Peek<float>(weapon, g_offsets->wpn_flAccuracy) : s->base;
+	float cone = s->airA + s->airB * acc;
+	if (!Zoomed(player))
+		cone += s->unzoomed;
+	return cone > limit;
+}
+
 bool CCSProfile::BraceSpeed(edict_t *player, int id, void *weapon, float limit, float &speed) const
 {
 	speed = FLT_MAX;

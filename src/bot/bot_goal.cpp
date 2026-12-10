@@ -9,6 +9,7 @@
 #include "../game/cvars.h"
 #include "../game/game_profile.h"
 #include "../game/objectives.h"
+#include "../game/teams.h"
 #include "../nav/astar_graph.h"
 #include "../nav/nav.h"
 #include "../nav/nav_path.h"
@@ -21,6 +22,7 @@
 #include "bot_difficulty.h"
 #include "bot_items.h"
 #include "bot_log.h"
+#include "bot_manager.h"
 #include "bot_move.h"
 #include "bot_move_nav.h"
 #include "bot_strategic.h"
@@ -37,6 +39,7 @@ namespace
 	constexpr float kDetourBudget = 6.f;
 	constexpr float kRevengeHoldMin = 4.f;
 	constexpr float kRevengeHoldMax = 10.f;
+	constexpr float kHuntMoveRadius = 512.f;
 
 	bool RevengeOn()
 	{
@@ -167,11 +170,70 @@ namespace
 				fromBot[rv.areaId], camps.size(), traced, spotWeight > 0.f ? " plus the spot" : "");
 	}
 
+	void LatchHunt(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &fromBot)
+	{
+		BotRevenge &rv = bot.revenge;
+		if (rv.active || !BotGoal::HuntEnabled() || !Objectives::Get().hunt)
+			return;
+
+		std::vector<edict_t *> prey[2];
+		std::vector<float> weights[2];
+		float total[2] = { 0.f, 0.f };
+		for (int i = 1; i <= gpGlobals->maxClients; ++i)
+		{
+			edict_t *ent = g_engfuncs.pfnPEntityOfEntIndex(i);
+			if (!ent || ent == bot.pEdict || !CBotIsLivePlayer(ent) ||
+				Teams::Of(bot.pEdict, ent) != Teams::REL_ENEMY)
+				continue;
+
+			const Nav::Area *area = Nav::FindAreaNearest(mesh, ent->v.origin);
+			if (!area || area->id >= fromBot.size() || fromBot[area->id] >= Nav::kUnreachableSeconds)
+				continue;
+
+			int k = BotManager::FindBot(ent) ? 0 : 1;
+			float w = RevengeWeight(fromBot, static_cast<int>(area->id));
+			prey[k].push_back(ent);
+			weights[k].push_back(w);
+			total[k] += w;
+		}
+
+		int k = prey[0].empty() ? 1 : 0;
+		if (prey[k].empty())
+			return;
+
+		edict_t *pick = prey[k].back();
+		float roll = RandUnit(bot) * total[k];
+		for (size_t i = 0; i < prey[k].size(); ++i)
+		{
+			roll -= weights[k][i];
+			if (roll <= 0.f)
+			{
+				pick = prey[k][i];
+				break;
+			}
+		}
+
+		Vector right, up;
+		g_engfuncs.pfnAngleVectors(pick->v.v_angle, rv.aimForward, right, up);
+		rv.point = pick->v.origin;
+		rv.eye = pick->v.origin + pick->v.view_ofs;
+		rv.prey.Set(pick);
+		rv.hunt = true;
+		rv.open = false;
+		rv.active = true;
+		rv.areaId = -1;
+		rv.campIndex = -1;
+
+		if (RevengeDebug())
+			BOT_VLOG("CrossBot: %s hunts %s%s at (%.1f,%.1f,%.1f)\n", bot.name, STRING(pick->v.netname),
+				k == 0 ? "" : " (no enemy bot left)", rv.point.x, rv.point.y, rv.point.z);
+	}
+
 	bool RevengeReady(CBot &bot, const Nav::NavMesh &mesh, const std::vector<float> &fromBot,
 		BotGoal::Stop &out)
 	{
 		BotRevenge &rv = bot.revenge;
-		if (!rv.active || !RevengeOn())
+		if (!rv.active || !(RevengeOn() || rv.hunt))
 			return false;
 
 		if (rv.areaId < 0)
@@ -628,6 +690,7 @@ bool Select(CBot &bot, const Nav::NavMesh &mesh)
 		dmClass = true;
 	if (dmClass)
 	{
+		LatchHunt(bot, mesh, costs);
 		Stop rv;
 		if (RevengeReady(bot, mesh, costs, rv))
 		{
@@ -676,6 +739,22 @@ void Commit(CBot &bot, const Candidate &cand)
 void RefreshStrategic(CBot &bot, const Nav::NavMesh &mesh)
 {
 	State &st = bot.goal;
+	BotRevenge &rv = bot.revenge;
+
+	if (st.active && st.stop.revenge && rv.hunt && gpGlobals->time >= st.nextRefreshTime)
+	{
+		st.nextRefreshTime = gpGlobals->time + kStrategicRefreshInterval;
+		edict_t *prey = rv.prey.Get();
+		if (!Objectives::Get().hunt || !prey || !CBotIsLivePlayer(prey) ||
+			(prey->v.origin - rv.point).Length() > kHuntMoveRadius)
+		{
+			if (RevengeDebug())
+				BOT_VLOG("CrossBot: %s loses its prey, re-hunting\n", bot.name);
+			rv.active = false;
+			Clear(bot);
+		}
+		return;
+	}
 
 	if (!st.active || st.target.tier != GOAL_STRATEGIC)
 		return;
@@ -843,6 +922,21 @@ void OnRepathFailed(CBot &bot)
 
 	if (st.active && st.stop.revenge)
 	{
+		BotRevenge &rv = bot.revenge;
+		const Nav::NavMesh *mesh = Nav::Get();
+		const Nav::Area *spot = mesh ? Nav::FindAreaNearest(*mesh, rv.point) : nullptr;
+		if (rv.hunt && !rv.open && spot)
+		{
+			if (RevengeDebug())
+				BOT_VLOG("CrossBot: %s has no unseen route to its prey, goes straight at it\n", bot.name);
+			rv.open = true;
+			rv.campIndex = -1;
+			rv.areaId = static_cast<int>(spot->id);
+			rv.dest = rv.point;
+			Clear(bot);
+			return;
+		}
+
 		if (BotTrait::Has(bot, BotTrait::NEMESIS) && bot.nemesisPrev.pending)
 		{
 			bot.revenge = bot.nemesisPrev;
@@ -973,6 +1067,8 @@ void NoteDeath(CBot &bot)
 	bot.revenge.pending = false;
 	bot.revenge.areaId = -1;
 	bot.revenge.campIndex = -1;
+	bot.revenge.hunt = false;
+	bot.revenge.open = false;
 	if (!RevengeOn() || !bot.pEdict)
 		return;
 
@@ -1014,9 +1110,16 @@ void NoteDeath(CBot &bot)
 			bot.revenge.point.z);
 }
 
-bool RevengeEnabled()
+bool SneakRoute(const CBot &bot)
 {
-	return RevengeOn();
+	const BotRevenge &rv = bot.revenge;
+	return bot.goal.stop.revenge && !rv.open && (rv.hunt || RevengeOn());
+}
+
+bool HuntEnabled()
+{
+	cvar_t *cvar = CBotCvar("crossbot_hunt");
+	return cvar && cvar->value != 0.f;
 }
 
 float RevengeFovCos()

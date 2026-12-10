@@ -92,7 +92,9 @@ void OnRespawn(CBot &bot);
 
 void NoteDeath(CBot &bot);
 
-bool RevengeEnabled();
+bool SneakRoute(const CBot &bot);
+
+bool HuntEnabled();
 
 float RevengeFovCos();
 

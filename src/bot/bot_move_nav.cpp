@@ -2304,7 +2304,7 @@ namespace
 
 			NavPlan::RevengeLos los;
 			const NavPlan::RevengeLos *losPtr = nullptr;
-			if (bot.goal.stop.revenge && BotGoal::RevengeEnabled())
+			if (BotGoal::SneakRoute(bot))
 			{
 				los.eye = bot.revenge.eye;
 				los.forward = bot.revenge.aimForward;

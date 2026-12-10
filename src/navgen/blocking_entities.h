@@ -100,7 +100,6 @@ struct PassableVolume
 struct PassableSet
 {
 	std::vector<PassableVolume> passable;
-	std::vector<BlockingVolume> impassable;
 };
 
 struct NullCarveEvent

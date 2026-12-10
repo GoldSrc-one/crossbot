@@ -221,6 +221,38 @@ its normal goal (`crossbot_revenge_debug` logs each of these).
 A `nemesis` bot qualifies on any killer, keeps its latch across lives and falls back to the one before;
 `rusher`, `stubborn`, `tourist` and `sidekick` pick goals through directives (`doc/traits.md`).
 
+### Hunt
+
+On a `cstrike` map with nothing left to play for, bots go after the enemy instead of roaming to a spawn.
+"Nothing left" is `Objectives::Tables::hunt`, set by `ReadCs` when there is no live hostage, no VIP, no
+planted C4, no C4 carrier, no escape zone, and no dropped C4 that a live T of the map's own game could
+pick up (a valve bot cannot, `Payload::ownerOnly`). fy_ and aim_ maps hunt all round; de_ and cs_ maps
+hunt once the objective is gone. `crossbot_list_objectives` ends its summary with `nothing left: hunt`.
+The condition must hold for 3 s (`kHuntSettle`) first: a round restart leaves about a second before the
+game hands out the C4, and without the delay every de_dust2 bot latched a hunt there and dropped it
+again for the bomb a moment later.
+
+A hunt is a revenge latched from a live enemy instead of a killer, so it reuses all of revenge:
+
+- `BotStrategic::Intents` yields only `roam` while `hunt` holds, so `Select` lands in the Primary branch
+  above. A *needed* gather item still wins first.
+- `LatchHunt` fills `BotRevenge` from the prey: its origin as the spot, its eye, its view forward. The
+  prey is an enemy CrossBot bot (`BotManager::FindBot`), or any enemy once none is alive, rolled
+  `1 / (fromBot + 2)^Bias` like every other pick so bots do not cross the map past a nearer enemy.
+- `ChooseRevenge` picks a camp spot outside the prey's cone that sees it, or the prey's spot, and
+  `Repath` plans the route out of its sight: walking up on someone unseen is the backstab.
+- **No unseen route:** `OnRepathFailed` sets `BotRevenge::open` and re-plans straight at the prey's spot
+  with the plain planner (`BotGoal::SneakRoute` is false). A second failure drops it like a revenge.
+- **The prey moves on.** Every 0.25 s `RefreshStrategic` clears the hunt when the prey is dead, has moved
+  more than `kHuntMoveRadius` (512) from the latched spot, or `hunt` no longer holds (a new round), and the
+  next `Select` latches a fresh one. Combat ends it the moment the prey is actually sensed.
+
+There is no "go where an enemy is aiming" step: that point is inside the enemy's crosshair by
+construction, the worst place to walk to. The position knowledge is a wallhack, accepted because it only
+runs when the round would otherwise stall. `crossbot_hunt 0` restores roaming; a hunt works under
+`crossbot_revenge 0` too, and logs under `crossbot_revenge_debug` (`hunts X`, `loses its prey`,
+`no unseen route to its prey`).
+
 ## bot_items.cpp
 
 The gather tier: the lowest of the three, and the only one a stock HLDM map always populates. `Collect`
@@ -831,13 +863,13 @@ other bot:
 | a site I attack that needs nothing, or whose need is not lying loose | `support` | 1 |
 | a payload my team defends | `defend` | 0 |
 | a site my team defends | `defend` | 0 |
-| nothing at all | `roam` to a spawn | 0 |
+| nothing at all, or a CS round with nothing left (`hunt`, see "Hunt") | `roam` to a spawn | 0 |
 
 - **Only a payload the bot can take is loose to it.** `Objectives::Takes` refuses the C4 to a bot whose
   game does not own the map (`Payload::ownerOnly`) and every non-shared payload under `crossbot_carry 0`.
   A refused payload gives no `fetch` and does not hide the site's `support`, so the bot walks to the bomb
   site rather than onto the bomb, where it blocked the human who could pick it up.
-- **No escort or hunt.** A friendly carrier is the runner a `support` bot plans around
+- **No escort or carrier hunt.** A friendly carrier is the runner a `support` bot plans around
   (`bot_tactics.cpp`), not a target. An enemy carrier is unknown to anyone who has not sensed it.
 - **Defend only when there is nothing to take.** Any rank-1 `support` intent removes every rank-0 and
   rank-1 `defend`, so a team pushes while any site is open to it and holds only what is left (dod_charlie's
@@ -846,7 +878,8 @@ other bot:
   fallback camps in 240 s. A rank-2 fortify `defend` (`doc/games.md`) is above this rule.
 - **Defend only what the enemy can reach, nearest the enemy first.** Each team has one cost field, a
   multi-source `Nav::AreaCosts` seeded from every one of its spawns and priced as that team
-  (`Nav::ScopedPlanTeam`), cached in `bot_tactics.cpp` until `Nav::BarrierGeneration` moves.
+  (`Nav::ScopedPlanTeam`), cached in `bot_tactics.cpp` until `Nav::BarrierGeneration` moves or the spawn
+  table changes.
   `BotTactics::EnemyField` is the minimum over the enemy teams' fields. `BotStrategic::Collect` reads it
   over **every** nav area inside a defended volume (`VolumeAreas(..., all)`), or the target's own area and
   its standoff for a point: a defend no area of which is reached is dropped, and the survivors roll on the
@@ -870,6 +903,10 @@ other bot:
     beach exit see the piles. Group 0 is no group, so hostages and the C4 stay one ticket each.
   - DoD spawn masters are not read (the master sits in private data CrossPlay's gamedata does not name),
     so an inactive forward spawn seeds its team's field too; charlie's Allied spawns have no master.
+  - A TFC spawn with `goal_state` 3 (removed) is left out of the table, as `FindTeamSpawnPoint`
+    (tfc.c:107452) skips it. dustbowl places all three stages' blue spawns at map start and switches the
+    later groups on with each capture; read whole, 96 spawns put blue 4.7 s from capture point 2 behind a
+    closed gate, and red split its defence between the two caps. Read live it is 32.
 - **Picking.** `BotStrategic::Prioritize` keeps the highest rank present, `KeepCheapestPerEntity` keeps
   one entrance per volume (so a brush with eight entrances is not eight tickets), and the ordinary
   `1/(cost+2)^bias` roll picks among the rest. The hostage cap is the plugin's,
@@ -923,6 +960,10 @@ inside the hostage (`could not get past hostage_entity` before any `works hostag
   goal's own `team_no` may be 0. avanti's church-hole detpack goal is `teamcheck "attackers"`, so reading
   `team_no` alone made every demoman think it was theirs. The reader resolves `teamcheck` for sites and
   `owned_by_teamcheck` for payloads, falling back to the plain fields.
+- **A TFC scoring goal is defended by every team that cannot score it.** A touch goal with a `team_no`
+  (or `teamcheck`) is attacked by that team and defended by the rest, as a detpack goal is. With no
+  defend mask, dustbowl's red had no intent at all and roamed to its own spawn while blue carried the flags
+  to the capture points.
 - **A detpack goal is a site with nowhere to stand.** `goal_activation & 2` goals are usually point
   entities inside the wall they open, so resolving the entity gives a point on the far side. Their sites
   are placed on every nav area within 1400 units with a clear line to the goal, the trace the blast itself
@@ -1092,20 +1133,29 @@ other.
 
 ### The defender's clock is in its head
 
-A defender assumes the enemy spawned when it did. `clock` is seconds since
+In a CS round a defender assumes the enemy spawned when it did. `clock` is seconds since
 `BotStrategic::State::spawnTime`, so the imagined enemy has already walked `clock` seconds of its path.
 Straight after spawning almost every spot on that path wins the race and the defender ranges out along
 it; as the clock runs only spots far from the enemy spawn (near the site) still pass; past the enemy's
-travel time nothing does and the defender goes to the target. The same rule serves CS rounds and DoD/TFC
-respawns. `spawnTime` resets in `BotStrategic::OnRespawn` and in `NoteLife`, which runs every frame beside
-`BotCamp::Track` and covers the first spawn after `crossbot_add`, where a bot starts with `wasDead` false.
+travel time nothing does and the defender goes to the target. `spawnTime` resets in
+`BotStrategic::OnRespawn` and in `NoteLife`, which runs every frame beside `BotCamp::Track` and covers the
+first spawn after `crossbot_add`, where a bot starts with `wasDead` false.
+
+In DoD and TFC (`Objectives::Respawns`) the clock is 0: players respawn all the time, so an enemy can always
+be fresh out of its spawn, and the defender takes a spot it reaches before that enemy, on that enemy's path
+to the site. With the round clock, dustbowl's red got no runner spot at all: blue is held behind `gate_1`
+for 90 s, so every defender's clock was past blue's travel time before blue could move, and red only took
+overlooks, 2000 to 3300 units from the capture point. With 0, 6 soldiers, 280 s: 16 `guards` picks to 25
+overlooks, and red stood closer to capture point 1 than the nearest blue in 15 of 18 samples before the
+capture.
 
 ### Fields
 
 Every field the runner rule compares uses default planner parameters, so all are plain seconds.
 `toTarget` and `fromBot` are two `Nav::AreaCosts` runs per pick, not the bot's own `toTargetCosts` and
 forward field, and a friend runner costs one more. The per-team fields of "Defend only what the enemy can
-reach" are cached here until the barrier state changes or `BotTactics::ForgetMap` runs at map change,
+reach" are cached here until the barrier state or the spawn table changes (a capture that moves the
+spawns) or `BotTactics::ForgetMap` runs at map change,
 each priced as its team (`Nav::ScopedPlanTeam`): priced as the defender, a TFC spawn room behind the
 enemy's own team door reads sealed and reaches nothing.
 

@@ -366,7 +366,7 @@ void ApplyMove(CBot &bot, float &fmove, float &smove, unsigned short &buttons, u
 	{
 		if (bot.traits.test(CROUCHER))
 			buttons |= IN_DUCK;
-		if (bot.traits.test(JUMPER) && (pEdict->v.flags & FL_ONGROUND) != 0)
+		if (bot.traits.test(JUMPER) && (pEdict->v.flags & FL_ONGROUND) != 0 && !BotFire::Footing(bot, buttons))
 			buttons |= IN_JUMP;
 	}
 
@@ -393,7 +393,7 @@ void ApplyMove(CBot &bot, float &fmove, float &smove, unsigned short &buttons, u
 	}
 	else if (bot.traits.test(LANTERN))
 	{
-		if ((pEdict->v.effects & EF_DIMLIGHT) == 0)
+		if ((pEdict->v.effects & (EF_DIMLIGHT | EF_BRIGHTLIGHT)) == 0)
 			impulse = 100;
 		bot.traitImpulseTime = now + kImpulseInterval;
 	}

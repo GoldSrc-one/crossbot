@@ -59,14 +59,14 @@ Movement and combat:
 | `walker` | drive capped at 0.52 x maxspeed, except on jumps, airmoves, launch waypoints and headcrab runs | `BotTrait::ApplyMove` |
 | `bhopper` | bunnyhop at any tier | `BotDiff::BunnyHop(bot)` |
 | `parkour` | opportunistic-jump throttle x0.25, gain threshold / 2 | `BotDiff::OppoInterval(bot)`, `BotOppo::TryJump` |
-| `croucher` / `jumper` | holds duck / jumps on the ground while `combat.active`, driving or not | `BotTrait::ApplyMove` |
+| `croucher` / `jumper` | holds duck / jumps on the ground while `combat.active`, driving or not; the jumper waits while `BotFire::Footing` holds (bracing, a brace or airborne hold, or a shot going out this frame), so it fires, jumps, holds in the air where the game punishes it (`doc/combat.md`, "The airborne gate"), lands and fires | `BotTrait::ApplyMove` |
 | `driven` | combat never takes movement over (expert's behaviour) | `BotDiff::CombatInterrupt(bot)` |
 | `zigzagger` | the combat probe goes along its right vector, opposite to the enemy's sideways velocity; keeps its side below 40 u/s | `UpdateProbe` |
 | `slasher` | a duel (melee pick plus `DuelDrive`) starts when the enemy is within `256 - 128 * d`, `d` the dot of the enemy's forward with the direction to the bot: 128 facing, 256 side-on, 384 from behind | `SlasherReach`, `UpdateDuel` |
 | `grenadier` | throws first in `PickChoice`, primes every off-hand chance, all throw cooldowns / 3, deploy retry / 2 | `PickChoice`, `BotGrenade`, `HeardCooldown`, `BotDeploy::TryStart` |
 | `marksman` / `pointman` | +1 weapon score for LONG / CLOSE weapons, range bias forced long / close; marksman snipes even as the teammate closest to the target, pointman never snipes | `WeaponScore`, `Bot_RangeBias`, `Snipe` |
 | `tagger` | `impulse 201` once a second | `BotTrait::ApplyMove` |
-| `lantern` | `impulse 100` once a second while `EF_DIMLIGHT` is off, which also lights it for every enemy | `BotTrait::ApplyMove` |
+| `lantern` | `impulse 100` once a second while the light is off, which also lights it for every enemy; off means neither `EF_DIMLIGHT` (flashlight) nor `EF_BRIGHTLIGHT` (OP4's night vision, `FlashlightIsOn` in gearbox `player.cpp`) is set | `BotTrait::ApplyMove` |
 | `headcrab` | see below | `BotHeadcrab::Run` |
 
 Routing and goals:
@@ -114,10 +114,17 @@ Revenge (`doc/goals.md`, "Revenge") with three changes for a nemesis bot:
 ### Headcrab
 
 Every 0.5 s it picks the nearest crouched (`FL_DUCKING`) live player within 768 with room for a standing
-hull above the head, at any time, combat included. It drives straight at the target. Within 96 units it
-simulates a jump (`Bot_SimulateAirmoveArc`, world only) and jumps when the arc's feet are above the head
-top where the arc first comes within 32 units. It drops a target that stands, dies, gets away, or gives
-no 8-unit progress for 4 s (and then waits 5 s).
+hull above the head, at any time, combat included, except while a brain order holds it in place. A pick
+leaves any camp hold. It drives straight at the target. Within 96 units it simulates a crouch-jump
+(`Bot_SimulateAirmoveArc`, duck hull, world only) and jumps when the arc's feet are above the head top
+where the arc first comes within 32 units. It holds duck in the air.
+
+The jump is always a crouch-jump. In the air it lifts the feet 18 units. In DoD (`PM_Jump`) a standing
+jump rises `15 + 30 * min(stamina, 60) / 60` units, so a tired bot reaches only 15. A ducking jump always
+gets the full 268 impulse (45 units). A crouched head is 34 units above a standing bot's feet.
+Leaving the camp hold matters in DoD: the bipod code (`CDODProfile`) freezes any bot that holds an MG
+camp. It drops a
+target that stands, dies, gets away, or gives no 8-unit progress for 4 s (and then waits 5 s).
 
 On top (its ground entity is the player, or within 1 s of that and still over the head) it drives with
 the player's horizontal velocity plus 4 x the offset to the player's origin, so it stays over a moving
@@ -131,6 +138,10 @@ Measured with `crossbot_fire 0`, positions sampled from `crossbot_camp_status` (
   20 s. 5 drops were "no way up": the approach is a straight line with no path.
 - crossfire, 6 `camper` bots, 240 s: 10 crouched camp holds, 2 picks, 1 landing. A camper ends its hold
   when no *known* contact closes in, so an unseen headcrab does not keep it crouched.
+
+- crossfire (valve + dod), 1 dod headcrab, 4 valve `croucher` bots, 180 s (2026-12-09): one "no way up", then a
+  landing held to the end.
+- stalkyard, 4 `croucher`, 150 s, crouch-jump: 3 picks, 2 landings.
 
 A `croucher` is the reliable target: it holds duck through combat, and the headcrab is its enemy.
 

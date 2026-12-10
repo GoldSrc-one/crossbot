@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../hldm/hldm_profile.h"
+#include "tfc_weapons.h"
 
 class CTFCProfile : public CHLDMProfile
 {
@@ -18,6 +19,10 @@ public:
 	void RefreshWorld() const override;
 	bool Disguised(edict_t *pEdict) const override;
 	bool HoldFire(const CBot &bot) const override;
+	bool AirWide(edict_t *player, int id, void *, float) const override
+	{
+		return id == TFC_SNIPERRIFLE && player && (player->v.flags & FL_ONGROUND) == 0;
+	}
 	bool ItemUsable(edict_t *player, edict_t *item) const override;
 	float ItemWorth(edict_t *player, edict_t *item, float ammoNeed) const override;
 	float ItemRespawnIn(edict_t *item, ItemKind kind) const override;
